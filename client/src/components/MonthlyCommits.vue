@@ -29,7 +29,7 @@ const monthlyCommits = [
                         :class="{ 'commit-bar-highlighted': entry.month ==='Oct' }">
                     </div>
                 </div>
-                <span class="commit-month">{{ entry.month }}</spgitan>
+                <span class="commit-month">{{ entry.month }}</span>
             </li>
         </ul>
     </section>
@@ -56,5 +56,9 @@ const monthlyCommits = [
     gap: 8px;
     list-style: none;
     padding: 0;
+    background: #131316;
+    border: 1px solid #26262B;
+    border-radius: 16px;
+    padding: 20px;
 }
 </style>
