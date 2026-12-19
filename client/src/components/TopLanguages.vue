@@ -15,7 +15,7 @@ const Languages = [
             <li v-for="language in Languages" :key="language.name"> 
                 <div class="language-label">
                     <span>{{ language.name }}</span>
-                    <span>{{ language.percentage }}</span>
+                    <span>{{ language.percentage }}%</span>
                 </div>
 
                 <div class="language-track" aria-hidden="true">
@@ -35,10 +35,13 @@ const Languages = [
   border-radius: 999px;
   overflow: hidden;
 }
-
 .language-fill {
   height: 100%;
   background: #8B5CF6;
   border-radius: inherit;
+}
+.language-label {
+    display: flex;
+    justify-content: space-between;
 }
 </style>
