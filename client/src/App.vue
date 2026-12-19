@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import StatCard from './components/StatCard.vue';
+
+</script>
+
+<template>
+  <main>
+    <h1>Your GitHub Recap</h1>
+    <p>Sample recap for @octocat</p>
+
+    <section aria-label="GitHub statistics">
+      <StatCard label="Total contributions" value="4,126" detail="	Busiest month: October" />
+      <StatCard label="Pull requests merged" value="214" detail="+18% vs 2025" />
+      <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
+      <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
+    </section>
+  </main>
+</template>
