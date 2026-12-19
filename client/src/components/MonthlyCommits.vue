@@ -25,10 +25,11 @@ const monthlyCommits = [
             <li v-for="entry in monthlyCommits" :key="entry.month">
                 <div class="commit-track" aria-hidden="true">
                     <div class="commit-bar" 
-                        :style="{ height: (entry.commits / 120) * 100 + '%'}">
+                        :style="{ height: (entry.commits / 120) * 100 + '%'}"
+                        :class="{ 'commit-bar-highlighted': entry.month ==='Oct' }">
                     </div>
                 </div>
-                <span class="commit-month">{{ entry.month }}</span>
+                <span class="commit-month">{{ entry.month }}</spgitan>
             </li>
         </ul>
     </section>
@@ -43,10 +44,12 @@ const monthlyCommits = [
 
 .commit-bar{
     width: 100%;
-    background: #8B5CF6;
+    background: #2D2D35;
     border-radius: 10px;
 }
-
+.commit-bar-highlighted {
+   background: #8B5CF6; 
+}
 .monthlyCommits {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
