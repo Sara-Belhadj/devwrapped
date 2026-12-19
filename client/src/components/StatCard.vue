@@ -2,7 +2,8 @@
 defineProps({
     label: String,
     value: [Number, String],
-    detail : String
+    detail : String,
+    highlighted : Boolean
 })
 
 </script>
@@ -10,7 +11,7 @@ defineProps({
 <template>
     <div class="stat-card">
         <h2 class="stat-label">{{ label }}</h2>    
-        <p class="stat-value">{{ value }}</p>   
+        <p class="stat-value" :class="{ 'stat-value-highlighted': highlighted }">{{ value }}</p>   
         <p class="stat-detail">{{ detail }}</p>   
     </div>
 </template>
@@ -33,6 +34,9 @@ defineProps({
     font-size: 30px;
     font-family: 'JetBrains Mono', monospace;
     color: #FFFFFF;
+}
+.stat-value-highlighted {
+    color:  #C4B5FD;
 }
 .stat-detail {
     margin: 4px 0 0;

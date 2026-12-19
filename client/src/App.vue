@@ -15,7 +15,7 @@ import DashboardSidebar from './components/DashboardSidebar.vue';
       </header>
   
       <section class="recap-stats" aria-label="GitHub statistics">
-        <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" />
+        <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" highlighted />
         <StatCard label="Pull requests merged" value="214" detail="+18% vs 2025" />
         <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
         <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
