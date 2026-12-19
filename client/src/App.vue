@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import StatCard from './components/StatCard.vue';
 import TopLanguages from './components/TopLanguages.vue';
+import MonthlyCommits from './components/MonthlyCommits.vue';
 
 </script>
 
@@ -16,5 +17,6 @@ import TopLanguages from './components/TopLanguages.vue';
       <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
     </section>
     <TopLanguages />
+    <MonthlyCommits />
   </main>
 </template>
