@@ -7,11 +7,13 @@ import MonthlyCommits from './components/MonthlyCommits.vue';
 
 <template>
   <main>
-    <h1>Your GitHub Recap</h1>
-    <p>Sample recap for @octocat</p>
+    <header class="recap-header">
+      <p>WRAPPED 2026</p>
+      <h1>octocat’s year in code</h1>
+    </header>
  
     <section aria-label="GitHub statistics">
-      <StatCard label="Total contributions" value="4,126" detail="	Busiest month: October" />
+      <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" />
       <StatCard label="Pull requests merged" value="214" detail="+18% vs 2025" />
       <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
       <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
