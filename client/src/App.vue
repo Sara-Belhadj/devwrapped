@@ -16,7 +16,24 @@ import MonthlyCommits from './components/MonthlyCommits.vue';
       <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
       <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
     </section>
-    <TopLanguages />
-    <MonthlyCommits />
+
+    <div class="recap-charts">
+      <MonthlyCommits />
+      <TopLanguages />
+    </div>
   </main>
 </template>
+
+<style scoped>
+@media (min-width: 768px) {
+  .recap-charts {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.recap-charts {
+  display: grid;
+  gap: 16px;
+}
+
+</style>
