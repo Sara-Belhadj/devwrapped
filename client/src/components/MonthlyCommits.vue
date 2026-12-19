@@ -28,7 +28,7 @@ const monthlyCommits = [
                         :style="{ height: (entry.commits / 120) * 100 + '%'}">
                     </div>
                 </div>
-                <span>{{ entry.month }}: {{ entry.commits }}</span>
+                <span class="commit-month">{{ entry.month }}</span>
             </li>
         </ul>
     </section>
@@ -54,5 +54,4 @@ const monthlyCommits = [
     list-style: none;
     padding: 0;
 }
-
 </style>
