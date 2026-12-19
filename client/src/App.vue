@@ -2,28 +2,31 @@
 import StatCard from './components/StatCard.vue';
 import TopLanguages from './components/TopLanguages.vue';
 import MonthlyCommits from './components/MonthlyCommits.vue';
-
+import DashboardSidebar from './components/DashboardSidebar.vue';
 </script>
 
 <template>
-  <main>
-    <header class="recap-header">
-      <p>WRAPPED 2026</p>
-      <h1>octocat’s year in code</h1>
-    </header>
- 
-    <section aria-label="GitHub statistics">
-      <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" />
-      <StatCard label="Pull requests merged" value="214" detail="+18% vs 2025" />
-      <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
-      <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
-    </section>
+  <div class="dashboard-layout">
+    <DashboardSidebar />
+    <main id="overview">
+      <header class="recap-header">
+        <p>WRAPPED 2026</p>
+        <h1>octocat’s year in code</h1>
+      </header>
+  
+      <section class="recap-stats" aria-label="GitHub statistics">
+        <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" />
+        <StatCard label="Pull requests merged" value="214" detail="+18% vs 2025" />
+        <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
+        <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
+      </section>
 
-    <div class="recap-charts">
-      <MonthlyCommits />
-      <TopLanguages />
-    </div>
-  </main>
+      <div class="recap-charts">
+        <MonthlyCommits />
+        <TopLanguages />
+      </div>
+    </main>
+  </div>
 </template>
 
 <style scoped>
@@ -32,10 +35,26 @@ import MonthlyCommits from './components/MonthlyCommits.vue';
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
-
 .recap-charts {
   display: grid;
   gap: 16px;
 }
 
+.dashboard-layout {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 1024px) {
+  .dashboard-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .recap-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.recap-stats {
+  display: grid;
+  gap: 16px;
+}
 </style>
