@@ -8,6 +8,7 @@ import { ref } from 'vue'; //create a value Vue can track
 const githubUsername = ref('')
 const profileLogin = ref('')
 const profileAvatarUrl = ref('')
+const profileError = ref('')
 
 async function lookupProfile() {
   const url = '/api/github/users/' + encodeURIComponent(githubUsername.value.trim())
@@ -17,6 +18,13 @@ async function lookupProfile() {
     const data = await response.json()
     profileLogin.value = data.login
     profileAvatarUrl.value = data.avatar_url
+  }
+  if (response.status === 404) {
+    profileError.value = 'GitHub user not found.'
+    return
+  }
+  else {
+    profileError.value = 'Could not load the GitHub profile.'
   }
 }
 </script>
@@ -35,7 +43,7 @@ async function lookupProfile() {
         <input type="text" id="github-username" v-model="githubUsername" />
         <button type="submit">Look up profile</button>
       </form>
-      {{ profileLogin }}
+      <p v-if="profileError">{{ profileError }}</p>
       <img v-if="profileAvatarUrl" :src="profileAvatarUrl" alt="" width="48" height="48" />
   
       <section class="recap-stats" aria-label="GitHub statistics">
