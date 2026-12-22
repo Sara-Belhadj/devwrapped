@@ -3,6 +3,30 @@ import StatCard from './components/StatCard.vue';
 import TopLanguages from './components/TopLanguages.vue';
 import MonthlyCommits from './components/MonthlyCommits.vue';
 import DashboardSidebar from './components/DashboardSidebar.vue';
+import { ref } from 'vue'; //create a value Vue can track
+
+const githubUsername = ref('')
+const profileLogin = ref('')
+const profileAvatarUrl = ref('')
+const profileError = ref('')
+
+async function lookupProfile() {
+  const url = '/api/github/users/' + encodeURIComponent(githubUsername.value.trim())
+  const response = await fetch(url)
+
+  if(response.ok) {
+    const data = await response.json()
+    profileLogin.value = data.login
+    profileAvatarUrl.value = data.avatar_url
+  }
+  if (response.status === 404) {
+    profileError.value = 'GitHub user not found.'
+    return
+  }
+  else {
+    profileError.value = 'Could not load the GitHub profile.'
+  }
+}
 </script>
 
 <template>
@@ -13,6 +37,14 @@ import DashboardSidebar from './components/DashboardSidebar.vue';
         <p>WRAPPED 2026</p>
         <h1>octocat’s year in code</h1>
       </header>
+
+      <form @submit.prevent="lookupProfile">
+        <label for="github-username">GitHub username</label>
+        <input type="text" id="github-username" v-model="githubUsername" />
+        <button type="submit">Look up profile</button>
+      </form>
+      <p v-if="profileError">{{ profileError }}</p>
+      <img v-if="profileAvatarUrl" :src="profileAvatarUrl" alt="" width="48" height="48" />
   
       <section class="recap-stats" aria-label="GitHub statistics">
         <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" highlighted />
