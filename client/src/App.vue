@@ -3,6 +3,13 @@ import StatCard from './components/StatCard.vue';
 import TopLanguages from './components/TopLanguages.vue';
 import MonthlyCommits from './components/MonthlyCommits.vue';
 import DashboardSidebar from './components/DashboardSidebar.vue';
+import { ref } from 'vue'; //create a value Vue can track
+
+const githubUsername = ref('')
+
+function lookupProfile() {
+  console.log(githubUsername.value)
+}
 </script>
 
 <template>
@@ -13,6 +20,12 @@ import DashboardSidebar from './components/DashboardSidebar.vue';
         <p>WRAPPED 2026</p>
         <h1>octocat’s year in code</h1>
       </header>
+
+      <form @submit.prevent="lookupProfile">
+        <label for="github-username">GitHub username</label>
+        <input type="text" id="github-username" v-model="githubUsername" />
+        <button type="submit">Look up profile</button>
+      </form>
   
       <section class="recap-stats" aria-label="GitHub statistics">
         <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" highlighted />
