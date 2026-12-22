@@ -5,10 +5,18 @@ import MonthlyCommits from './components/MonthlyCommits.vue';
 import DashboardSidebar from './components/DashboardSidebar.vue';
 import { ref } from 'vue'; //create a value Vue can track
 
+const profileLogin = ref('')
+
 const githubUsername = ref('')
 
-function lookupProfile() {
-  console.log(githubUsername.value)
+async function lookupProfile() {
+  const url = '/api/github/users/' + encodeURIComponent(githubUsername.value.trim())
+  const response = await fetch(url)
+
+  if(response.ok) {
+    const data = await response.json()
+    profileLogin.value = data.login
+  }
 }
 </script>
 
@@ -26,6 +34,7 @@ function lookupProfile() {
         <input type="text" id="github-username" v-model="githubUsername" />
         <button type="submit">Look up profile</button>
       </form>
+      {{ profileLogin }}
   
       <section class="recap-stats" aria-label="GitHub statistics">
         <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" highlighted />
