@@ -128,6 +128,29 @@ app.post('/api/auth/register', async (req, res) => {
     }
 });
 
+app.post('/api/recaps', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+
+    const { githubUsername } = req.body ?? {};
+    const username = typeof githubUsername === 'string' ? githubUsername.trim() : '';
+
+    if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
+        return res.status(400).json({
+            errors: { githubUsername: 'Enter a valid GitHub username.' },
+        });
+    }
+    try {
+        const recap = { ownerId, githubUsername: username, createdAt: new Date() };
+        const result = await app.locals.db.collection('recaps').insertOne(recap);
+        return res.status(201).json({ id: result.insertedId, githubUsername: username });
+    } catch {
+        return res.status(500).json({ error: 'Could not save the recap.' });
+    }
+});
+
 startServer().catch((error) => {
     console.error('Could not start the server:', error.message);
     process.exitCode = 1;
