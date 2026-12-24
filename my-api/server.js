@@ -1,5 +1,7 @@
 const express = require("express");
 const app = express();
+app.use(express.json());
+const argon2 = require('argon2');
 
 //connect Express to MongoDB
 require('dotenv').config();
@@ -16,6 +18,7 @@ async function startServer() {
     await client.connect();
 
     app.locals.db = client.db('devwrapped');
+    await app.locals.db.collection('users').createIndex({ email: 1 }, { unique: true });
     console.log('Connected to MongoDB');
 
     app.listen(3000, () => {
@@ -46,7 +49,33 @@ app.get('/api/github/users/:username', async (req, res) => {
     });
 });
 
+app.post('/api/auth/register', async (req, res) => {
+    const { email, password } = req.body ?? {};
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
+        typeof password !== 'string' || password.length < 15 || password.length > 128) {
+        return res.status(400).json({
+            error: 'Enter a valid email and a password with 15 to 128 characters.',
+        });
+    }
+    try {
+        const passwordHash = await argon2.hash(password);
+        const result = await app.locals.db.collection('users').insertOne({
+            email: normalizedEmail,
+            passwordHash,
+        });
+        return res.status(201).json({ id: result.insertedId, email: normalizedEmail });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ error: 'An account already uses that email.' });
+        }
+        return res.status(500).json({ error: 'Could not create the account.' });
+    }
+});
+
 startServer().catch((error) => {
     console.error('Could not start the server:', error.message);
     process.exitCode = 1;
 });
+
