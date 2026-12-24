@@ -26,6 +26,7 @@ A later feature will suggest a small practice task based on the user’s goal an
 
 ## About the data
 
+
 The recap reports GitHub contributions, which can include commits, pull requests, and issues. Project descriptions let users explain their role in team projects and link directly to their work.
 
 [GitHub contribution calendar documentation](https://docs.github.com/en/graphql/reference/users#contributionscollection)
