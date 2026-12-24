@@ -59,6 +59,23 @@ app.post('/api/auth/login', async (req, res, next) => {
     }
 });
 
+app.get('/api/recaps', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+    try {
+        const recaps = await app.locals.db.collection('recaps')
+            .find({ ownerId })
+            .sort({ createdAt: -1 })
+            .toArray();
+
+        return res.json(recaps);
+    } catch {
+        return res.status(500).json({ error: 'Could not load saved recaps.' });
+    }
+});
+
 app.get('/api/auth/me', (req, res) => {
     if (!req.session.userId) {
         return res.status(401).json({ error: 'Sign in first.' });
