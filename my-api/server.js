@@ -1,17 +1,71 @@
-const express = require("express");
+require('dotenv').config();
+
+const express = require('express');
+const argon2 = require('argon2');
+const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
+const { MongoClient } = require('mongodb');
+
 const app = express();
 app.use(express.json());
-const argon2 = require('argon2');
 
-//connect Express to MongoDB
-require('dotenv').config();
-const { MongoClient } = require('mongodb');
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    store: MongoStore.create({
+        mongoUrl: process.env.MONGODB_URI,
+        dbName: 'devwrapped',
+    }),
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+    },
+}));
+
 
 
 app.get("/", (req, res) => {
     res.send("DevWrapped API is running!");
 });
 
+
+app.post('/api/auth/login', async (req, res, next) => {
+    const { email, password } = req.body ?? {};
+
+    if (typeof email !== 'string' || typeof password !== 'string' ||
+        password.length > 128) {
+        return res.status(400).json({ error: 'Enter a valid email and password.' });
+    }
+    try {
+        const user = await app.locals.db.collection('users').findOne({
+            email: email.trim().toLowerCase(),
+        });
+        if (!user || !(await argon2.verify(user.passwordHash, password))) {
+            return res.status(401).json({ error: 'Invalid email or password.' });
+        }
+        req.session.regenerate((error) => {
+            if (error) return next(error);
+
+            req.session.userId = user._id.toString();
+            req.session.save((saveError) => {
+                if (saveError) return next(saveError);
+                return res.json({ id: req.session.userId, email: user.email });
+            });
+        });
+    } catch (error) {
+        return next(error);
+    }
+});
+
+app.get('/api/auth/me', (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+
+    return res.json({ id: req.session.userId });
+});
 
 async function startServer() {
     const client = new MongoClient(process.env.MONGODB_URI);

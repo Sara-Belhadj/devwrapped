@@ -12,8 +12,10 @@
   "license": "ISC",
   "dependencies": {
     "argon2": "^0.45.3",
+    "connect-mongo": "^6.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.2.1",
+    "express-session": "^1.19.0",
     "mongodb": "^7.10.1"
   }
 }
