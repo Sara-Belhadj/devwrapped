@@ -93,6 +93,30 @@ async function signUp() {
     signupMessage.value = 'Could not create the account. Check that the API is running.'
   }
 }
+
+const saveMessage = ref('')
+
+async function saveRecap() {
+  saveMessage.value = ''
+
+  try {
+    const response = await fetch('/api/recaps', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ githubUsername: profileLogin.value }),
+    })
+
+    if (response.status === 401) {
+      saveMessage.value = 'Sign in to save this recap.'
+    } else if (response.ok) {
+      saveMessage.value = 'Recap saved.'
+    } else {
+      saveMessage.value = 'Could not save the recap.'
+    }
+  } catch {
+    saveMessage.value = 'Could not reach the server.'
+  }
+}
 </script>
 
 <template>
@@ -143,6 +167,11 @@ async function signUp() {
         <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
         <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
       </section>
+
+      <button v-if="profileLogin" type="button" @click="saveRecap">
+        Save recap
+      </button>
+      <p v-if="saveMessage" role="status">{{ saveMessage }}</p>
 
       <div class="recap-charts">
         <MonthlyCommits />
