@@ -8,7 +8,7 @@ I started DevWrapped as my Web 2 capstone at Collège Ahuntsic. I wanted to answ
 
 1. Enter a GitHub username to generate a recap.
 2. Explore your total contributions, activity by month, and most active month.
-3. Highlight up to two projects. Describe what you personally built and add a link to a pull request, commit, or demo.
+3. Highlight up to two projects. Describe what you personally built and add a link to a pull request, commit, or demo..
 4. Save your recap and publish it as a shareable page.
 
 ## Project status
