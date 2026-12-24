@@ -4,7 +4,7 @@ const express = require('express');
 const argon2 = require('argon2');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
-const { MongoClient } = require('mongodb');
+const { MongoClient, ObjectId } = require('mongodb');
 
 const app = express();
 app.use(express.json());
@@ -165,6 +165,36 @@ app.post('/api/recaps', async (req, res) => {
         return res.status(201).json({ id: result.insertedId, githubUsername: username });
     } catch {
         return res.status(500).json({ error: 'Could not save the recap.' });
+    }
+});
+
+
+app.patch('/api/recaps/:id', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+    const { id } = req.params;
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+
+    if (!/^[a-f\d]{24}$/i.test(id) || !title || title.length > 80) {
+        return res.status(400).json({ error: 'Provide a valid recap ID and a title of 1 to 80 characters.' });
+    }
+    try {
+        const _id = new ObjectId(id);
+        const recaps = app.locals.db.collection('recaps');
+        const result = await recaps.updateOne({ _id, ownerId }, { $set: { title } });
+
+        if (result.matchedCount === 0) {
+            const recap = await recaps.findOne({ _id });
+            return recap
+                ? res.status(403).json({ error: 'You can only rename your own recaps.' })
+                : res.status(404).json({ error: 'Recap not found.' });
+        }
+        return res.json({ id, title });
+    } catch (error) {
+        console.error('Rename recap failed:', error);
+        return res.status(500).json({ error: 'Could not rename the recap.' });
     }
 });
 
