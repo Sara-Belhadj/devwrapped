@@ -11,6 +11,9 @@ const profileAvatarUrl = ref('')
 const profileError = ref('')
 
 async function lookupProfile() {
+  profileLogin.value = ''
+  profileAvatarUrl.value = ''
+  profileError.value = ''
   const url = '/api/github/users/' + encodeURIComponent(githubUsername.value.trim())
   const response = await fetch(url)
 
@@ -18,6 +21,7 @@ async function lookupProfile() {
     const data = await response.json()
     profileLogin.value = data.login
     profileAvatarUrl.value = data.avatar_url
+    return
   }
   if (response.status === 404) {
     profileError.value = 'GitHub user not found.'
@@ -27,6 +31,36 @@ async function lookupProfile() {
     profileError.value = 'Could not load the GitHub profile.'
   }
 }
+
+const loginEmail = ref('')
+const loginPassword = ref('')
+const loginMessage = ref('')
+
+  async function signIn() {
+    loginMessage.value = ''
+
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: loginEmail.value.trim(),
+          password: loginPassword.value,
+        }),
+      })
+
+      if (!response.ok) {
+        loginMessage.value = response.status === 401
+          ? 'Invalid email or password.'
+          : 'Could not sign in.'
+        return
+      }
+      loginMessage.value = 'Signed in.'
+      loginPassword.value = ''
+    } catch {
+      loginMessage.value = 'Could not reach the server.'
+    }
+  }
 </script>
 
 <template>
@@ -38,11 +72,25 @@ async function lookupProfile() {
         <h1>octocat’s year in code</h1>
       </header>
 
+      <form @submit.prevent="signIn">
+        <label for="login-email">Email</label>
+        <input id="login-email" v-model="loginEmail" type="email" autocomplete="email" required />
+
+        <label for="login-password">Password</label>
+        <input id="login-password" v-model="loginPassword" type="password"
+          autocomplete="current-password" required />
+
+        <button type="submit">Sign in</button>
+        <p role="status">{{ loginMessage }}</p>
+      </form>
+
+
       <form @submit.prevent="lookupProfile">
         <label for="github-username">GitHub username</label>
         <input type="text" id="github-username" v-model="githubUsername" />
         <button type="submit">Look up profile</button>
       </form>
+      <p v-if="profileLogin">{{ profileLogin }}</p>
       <p v-if="profileError">{{ profileError }}</p>
       <img v-if="profileAvatarUrl" :src="profileAvatarUrl" alt="" width="48" height="48" />
   
