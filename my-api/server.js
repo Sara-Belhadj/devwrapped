@@ -198,6 +198,36 @@ app.patch('/api/recaps/:id', async (req, res) => {
     }
 });
 
+app.delete('/api/recaps/:id', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+
+    const { id } = req.params;
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+        return res.status(400).json({ error: 'Provide a valid recap ID.' });
+    }
+
+    try {
+        const _id = new ObjectId(id);
+        const recaps = app.locals.db.collection('recaps');
+        const result = await recaps.deleteOne({ _id, ownerId });
+
+        if (result.deletedCount === 0) {
+            const recap = await recaps.findOne({ _id });
+            return recap
+                ? res.status(403).json({ error: 'You can only delete your own recaps.' })
+                : res.status(404).json({ error: 'Recap not found.' });
+        }
+
+        return res.json({ id, deleted: true });
+    } catch (error) {
+        console.error('Delete recap failed:', error);
+        return res.status(500).json({ error: 'Could not delete the recap.' });
+    }
+});
+
 startServer().catch((error) => {
     console.error('Could not start the server:', error.message);
     process.exitCode = 1;
