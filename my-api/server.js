@@ -1,13 +1,128 @@
-const express = require("express");
+require('dotenv').config();
+
+const express = require('express');
+const argon2 = require('argon2');
+const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
+const { MongoClient, ObjectId } = require('mongodb');
+
 const app = express();
+app.use(express.json());
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    store: MongoStore.create({
+        mongoUrl: process.env.MONGODB_URI,
+        dbName: 'devwrapped',
+    }),
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+    },
+}));
+
+
 
 app.get("/", (req, res) => {
     res.send("DevWrapped API is running!");
 });
 
-app.listen(3000, () => {
-    console.log("Server running on port");
+
+app.post('/api/auth/login', async (req, res, next) => {
+    const { email, password } = req.body ?? {};
+
+    if (typeof email !== 'string' || typeof password !== 'string' ||
+        password.length > 128) {
+        return res.status(400).json({ error: 'Enter a valid email and password.' });
+    }
+    try {
+        const user = await app.locals.db.collection('users').findOne({
+            email: email.trim().toLowerCase(),
+        });
+        if (!user || !(await argon2.verify(user.passwordHash, password))) {
+            return res.status(401).json({ error: 'Invalid email or password.' });
+        }
+        req.session.regenerate((error) => {
+            if (error) return next(error);
+
+            req.session.userId = user._id.toString();
+            req.session.save((saveError) => {
+                if (saveError) return next(saveError);
+                return res.json({ id: req.session.userId, email: user.email });
+            });
+        });
+    } catch (error) {
+        return next(error);
+    }
 });
+
+app.get('/api/recaps', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+    try {
+        const recaps = await app.locals.db.collection('recaps')
+            .find({ ownerId })
+            .sort({ createdAt: -1 })
+            .toArray();
+
+        return res.json(recaps);
+    } catch {
+        return res.status(500).json({ error: 'Could not load saved recaps.' });
+    }
+});
+
+app.get('/api/auth/me', (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+    return res.json({ id: req.session.userId });
+});
+
+app.post('/api/auth/logout', (req, res, next) => {
+    req.session.destroy((error) => {
+        if (error) return next(error);
+
+        res.clearCookie('connect.sid', { path: '/' });
+        return res.sendStatus(204);
+    });
+});
+
+async function startServer() {
+    const client = new MongoClient(process.env.MONGODB_URI);
+    await client.connect();
+
+    app.locals.db = client.db('devwrapped');
+    await app.locals.db.collection('users').createIndex({ email: 1 }, { unique: true });
+    console.log('Connected to MongoDB');
+
+    const sampleOffers = [
+    { _id: 'web-intern', title: 'Web Developer Intern', technologies: ['JavaScript', 'Vue', 'HTML'] },
+    { _id: 'backend-intern', title: 'Back-End Developer Intern', technologies: ['JavaScript', 'Node.js', 'MongoDB'] },
+    { _id: 'mobile-intern', title: 'iOS Developer Intern', technologies: ['Swift', 'SwiftUI'] },
+];
+
+await app.locals.db.collection('internships').bulkWrite(
+    sampleOffers.map((offer) => {
+        const { _id, ...details } = offer;
+        return {
+            updateOne: {
+                filter: { _id },
+                update: { $setOnInsert: details },
+                upsert: true,
+            },
+        };
+    }),
+);
+
+    app.listen(3000, () => {
+        console.log('Server running on port 3000');
+    });
+}
 
 
 // Echo the username until the GitHub API is connected.
@@ -30,5 +145,170 @@ app.get('/api/github/users/:username', async (req, res) => {
         avatar_url: profile.avatar_url,
         html_url: profile.html_url,
     });
-    res.json({ login: profile.login });
 });
+
+app.post('/api/auth/register', async (req, res) => {
+    const { email, password } = req.body ?? {};
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
+        typeof password !== 'string' || password.length < 15 || password.length > 128) {
+        return res.status(400).json({
+            error: 'Enter a valid email and a password with 15 to 128 characters.',
+        });
+    }
+    try {
+        const passwordHash = await argon2.hash(password);
+        const result = await app.locals.db.collection('users').insertOne({
+            email: normalizedEmail,
+            passwordHash,
+        });
+        return res.status(201).json({ id: result.insertedId, email: normalizedEmail });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ error: 'An account already uses that email.' });
+        }
+        return res.status(500).json({ error: 'Could not create the account.' });
+    }
+});
+
+app.post('/api/recaps', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+
+    const { githubUsername } = req.body ?? {};
+    const username = typeof githubUsername === 'string' ? githubUsername.trim() : '';
+
+    if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
+        return res.status(400).json({
+            errors: { githubUsername: 'Enter a valid GitHub username.' },
+        });
+    }
+    try {
+        const recap = { ownerId, githubUsername: username, createdAt: new Date() };
+        const result = await app.locals.db.collection('recaps').insertOne(recap);
+        return res.status(201).json({ id: result.insertedId, githubUsername: username });
+    } catch {
+        return res.status(500).json({ error: 'Could not save the recap.' });
+    }
+});
+
+
+app.put('/api/recaps/:id', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+    const { id } = req.params;
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+
+    if (!/^[a-f\d]{24}$/i.test(id) || !title || title.length > 80) {
+        return res.status(400).json({ error: 'Provide a valid recap ID and a title of 1 to 80 characters.' });
+    }
+    try {
+        const _id = new ObjectId(id);
+        const recaps = app.locals.db.collection('recaps');
+        const result = await recaps.updateOne({ _id, ownerId }, { $set: { title } });
+
+        if (result.matchedCount === 0) {
+            const recap = await recaps.findOne({ _id });
+            return recap
+                ? res.status(403).json({ error: 'You can only rename your own recaps.' })
+                : res.status(404).json({ error: 'Recap not found.' });
+        }
+        return res.json({ id, title });
+    } catch (error) {
+        console.error('Rename recap failed:', error);
+        return res.status(500).json({ error: 'Could not rename the recap.' });
+    }
+});
+
+app.delete('/api/recaps/:id', async (req, res) => {
+    const ownerId = req.session.userId;
+    if (!ownerId) {
+        return res.status(401).json({ error: 'Sign in first.' });
+    }
+
+    const { id } = req.params;
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+        return res.status(400).json({ error: 'Provide a valid recap ID.' });
+    }
+
+    try {
+        const _id = new ObjectId(id);
+        const recaps = app.locals.db.collection('recaps');
+        const result = await recaps.deleteOne({ _id, ownerId });
+
+        if (result.deletedCount === 0) {
+            const recap = await recaps.findOne({ _id });
+            return recap
+                ? res.status(403).json({ error: 'You can only delete your own recaps.' })
+                : res.status(404).json({ error: 'Recap not found.' });
+        }
+
+        return res.json({ id, deleted: true });
+    } catch (error) {
+        console.error('Delete recap failed:', error);
+        return res.status(500).json({ error: 'Could not delete the recap.' });
+    }
+});
+
+app.get('/api/internships', async (req, res) => {
+    try {
+        const offers = await app.locals.db.collection('internships').find().toArray();
+        return res.json(offers);
+    } catch {
+        return res.status(500).json({ error: 'Could not load internship offers.' });
+    }
+});
+
+app.get('/api/internships/matches/:username', async (req, res) => {
+    const { username } = req.params;
+
+    if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
+        return res.status(400).json({ error: 'Enter a valid GitHub username.' });
+    }
+
+    try {
+        const url = `https://api.github.com/users/${username}/repos?per_page=100`;
+        const response = await fetch(url);
+
+        if (response.status === 404) {
+            return res.status(404).json({ error: 'GitHub user not found.' });
+        }
+        if (!response.ok) {
+            return res.status(502).json({ error: 'Could not load GitHub repositories.' });
+        }
+
+        const repositories = await response.json();
+        const languages = new Set(
+            repositories
+                .map((repo) => repo.language)
+                .filter((language) => typeof language === 'string')
+                .map((language) => language.toLowerCase()),
+        );
+
+        const offers = await app.locals.db.collection('internships').find().toArray();
+        const matches = offers.map((offer) => ({
+            ...offer,
+            matchedTechnologies: offer.technologies.filter(
+                (technology) => languages.has(technology.toLowerCase()),
+            ),
+        }));
+
+        matches.sort((a, b) => b.matchedTechnologies.length - a.matchedTechnologies.length);
+        return res.json(matches);
+    } catch {
+        return res.status(500).json({ error: 'Could not match internship offers.' });
+    }
+});
+
+
+
+startServer().catch((error) => {
+    console.error('Could not start the server:', error.message);
+    process.exitCode = 1;
+});
+

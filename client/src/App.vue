@@ -1,92 +1,48 @@
 <script setup lang="ts">
-import StatCard from './components/StatCard.vue';
-import TopLanguages from './components/TopLanguages.vue';
-import MonthlyCommits from './components/MonthlyCommits.vue';
-import DashboardSidebar from './components/DashboardSidebar.vue';
-import { ref } from 'vue'; //create a value Vue can track
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-const githubUsername = ref('')
-const profileLogin = ref('')
-const profileAvatarUrl = ref('')
-const profileError = ref('')
+const route = useRoute()
+const router = useRouter()
+const signedIn = ref(false)
+const authMessage = ref('')
 
-async function lookupProfile() {
-  const url = '/api/github/users/' + encodeURIComponent(githubUsername.value.trim())
-  const response = await fetch(url)
-
-  if(response.ok) {
-    const data = await response.json()
-    profileLogin.value = data.login
-    profileAvatarUrl.value = data.avatar_url
+watch(() => route.path, async () => {
+  try {
+    const response = await fetch('/api/auth/me')
+    signedIn.value = response.ok
+  } catch {
+    signedIn.value = false
   }
-  if (response.status === 404) {
-    profileError.value = 'GitHub user not found.'
-    return
-  }
-  else {
-    profileError.value = 'Could not load the GitHub profile.'
+}, { immediate: true })
+
+async function signOut() {
+  authMessage.value = ''
+
+  try {
+    const response = await fetch('/api/auth/logout', { method: 'POST' })
+
+    if (response.ok) {
+      signedIn.value = false
+      authMessage.value = 'Signed out.'
+      await router.replace('/')
+    } else {
+      authMessage.value = 'Could not sign out.'
+    }
+  } catch {
+    authMessage.value = 'Could not reach the server.'
   }
 }
 </script>
 
 <template>
-  <div class="dashboard-layout">
-    <DashboardSidebar />
-    <main id="overview">
-      <header class="recap-header">
-        <p>WRAPPED 2026</p>
-        <h1>octocat’s year in code</h1>
-      </header>
-
-      <form @submit.prevent="lookupProfile">
-        <label for="github-username">GitHub username</label>
-        <input type="text" id="github-username" v-model="githubUsername" />
-        <button type="submit">Look up profile</button>
-      </form>
-      <p v-if="profileError">{{ profileError }}</p>
-      <img v-if="profileAvatarUrl" :src="profileAvatarUrl" alt="" width="48" height="48" />
-  
-      <section class="recap-stats" aria-label="GitHub statistics">
-        <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" highlighted />
-        <StatCard label="Pull requests merged" value="214" detail="+18% vs 2025" />
-        <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
-        <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
-      </section>
-
-      <div class="recap-charts">
-        <MonthlyCommits />
-        <TopLanguages />
-      </div>
-    </main>
-  </div>
+  <nav aria-label="Main navigation">
+    <RouterLink to="/">Dashboard</RouterLink>
+    <RouterLink to="/recaps">Saved Recaps</RouterLink>
+    <RouterLink v-if="!signedIn" to="/login">Sign in</RouterLink>
+    <RouterLink v-if="!signedIn" to="/signup">Create account</RouterLink>
+    <button v-if="signedIn" type="button" @click="signOut">Sign out</button>
+  </nav>
+  <p v-if="authMessage" role="status">{{ authMessage }}</p>
+  <RouterView />
 </template>
-
-<style scoped>
-@media (min-width: 768px) {
-  .recap-charts {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
-.recap-charts {
-  display: grid;
-  gap: 16px;
-}
-
-.dashboard-layout {
-  display: grid;
-  gap: 24px;
-}
-@media (min-width: 1024px) {
-  .dashboard-layout {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
-  .recap-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.recap-stats {
-  display: grid;
-  gap: 16px;
-}
-</style>
