@@ -40,7 +40,7 @@ async function renameRecap(recap: SavedRecap) {
 
   try {
     const response = await fetch(`/api/recaps/${recap._id}`, {
-      method: 'PATCH',
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title }),
     })

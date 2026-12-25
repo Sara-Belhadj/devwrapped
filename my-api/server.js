@@ -196,7 +196,7 @@ app.post('/api/recaps', async (req, res) => {
 });
 
 
-app.patch('/api/recaps/:id', async (req, res) => {
+app.put('/api/recaps/:id', async (req, res) => {
     const ownerId = req.session.userId;
     if (!ownerId) {
         return res.status(401).json({ error: 'Sign in first.' });
