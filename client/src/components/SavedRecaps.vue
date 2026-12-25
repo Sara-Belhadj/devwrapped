@@ -16,7 +16,7 @@ async function loadRecaps() {
   message.value = 'Loading…'
 
   try {
-    const response = await fetch('/api/recaps')
+    const response = await api.recaps()
 
     if (response.status === 401) {
       message.value = 'Sign in to see your saved recaps.'
@@ -40,11 +40,7 @@ async function renameRecap(recap: SavedRecap) {
   if (!title) return
 
   try {
-    const response = await fetch(`/api/recaps/${recap._id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title }),
-    })
+    const response = await api.renameRecap(recap._id, title)
 
     if (!response.ok) {
       message.value = 'Could not rename the recap.'
@@ -60,9 +56,7 @@ async function deleteRecap(recap: SavedRecap) {
   if (!window.confirm(`Delete "${recap.title || recap.githubUsername}"?`)) return
 
   try {
-    const response = await fetch(`/api/recaps/${recap._id}`, {
-      method: 'DELETE',
-    })
+    const response = await api.deleteRecap(recap._id)
 
     if (!response.ok) {
       message.value = 'Could not delete the recap.'

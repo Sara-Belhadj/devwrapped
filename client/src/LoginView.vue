@@ -12,11 +12,7 @@ async function signIn() {
   message.value = ''
 
   try {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.value.trim(), password: password.value }),
-    })
+    const response = await api.login({ email: email.value.trim(), password: password.value })
 
     if (!response.ok) {
       message.value = response.status === 401

@@ -34,10 +34,7 @@ router.beforeEach(async (to) => {
   }
 
   try {
-    const response = await fetch('/api/auth/me', {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    })
+    const response = await api.session({ signal: AbortSignal.timeout(5000) })
 
     if (response.ok) {
       const session = await response.json()

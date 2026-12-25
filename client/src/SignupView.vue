@@ -14,16 +14,12 @@ async function signUp() {
   message.value = ''
 
   try {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const response = await api.signup({
         username: username.value.trim(),
         email: email.value.trim(),
         githubUsername: githubUsername.value.trim(),
         password: password.value,
-      }),
-    })
+      })
 
     if (!response.ok) {
       const data = await response.json().catch(() => null)

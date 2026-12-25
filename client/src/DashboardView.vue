@@ -36,7 +36,7 @@ watch(() => route.query.user, async (user, _, onCleanup) => {
   try {
     let username = typeof user === 'string' ? user.trim() : ''
     if (!username) {
-      const response = await fetch('/api/auth/me', options)
+      const response = await api.session(options)
       if (response.ok) {
         const account = await response.json()
         username = account.githubUsername || 'yasminagabriela'
@@ -46,8 +46,7 @@ watch(() => route.query.user, async (user, _, onCleanup) => {
     if (!username || request.signal.aborted) return
     message.value = 'Loading your wrapped…'
 
-    const url = '/api/github/users/' + encodeURIComponent(username)
-    const profileResponse = await fetch(url, options)
+    const profileResponse = await api.profile(username, options)
     if (!profileResponse.ok) {
       message.value = profileResponse.status === 404
         ? 'GitHub user not found.'
@@ -60,10 +59,7 @@ watch(() => route.query.user, async (user, _, onCleanup) => {
     profileLogin.value = profile.login
     profileAvatarUrl.value = profile.avatar_url ?? ''
 
-    const response = await fetch(
-      '/api/github/users/' + encodeURIComponent(profile.login) + '/contributions?year=2026',
-      options,
-    )
+    const response = await api.contributions(profile.login, 2026, options)
     if (!response.ok) throw new Error('Could not load contributions.')
 
     const recap = await response.json()
@@ -84,11 +80,7 @@ async function saveRecap() {
   saveMessage.value = ''
 
   try {
-    const response = await fetch('/api/recaps', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ githubUsername: username }),
-    })
+    const response = await api.saveRecap({ githubUsername: username })
     if (profileLogin.value === username) {
       saveMessage.value = response.ok ? 'Recap saved.' : 'Could not save the recap.'
     }

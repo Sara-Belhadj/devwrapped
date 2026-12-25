@@ -26,10 +26,7 @@ watch(() => props.username, async (username, _, onCleanup) => {
   if (!username) return
 
   try {
-    const response = await fetch(
-      `/api/github/users/${encodeURIComponent(username)}/languages`,
-      { signal: request.signal },
-    )
+    const response = await api.languages(username, { signal: request.signal })
 
     if (!response.ok) throw new Error('Language lookup failed.')
 

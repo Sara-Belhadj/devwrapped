@@ -29,7 +29,7 @@ watch(
   () => route.path,
   async () => {
     try {
-      const response = await fetch('/api/auth/me', { cache: 'no-store' })
+      const response = await api.session()
       signedIn.value = response.ok
       account.value = response.ok ? await response.json() : null
     } catch {
@@ -43,7 +43,7 @@ async function signOut() {
   authMessage.value = ''
 
   try {
-    const response = await fetch('/api/auth/logout', { method: 'POST' })
+    const response = await api.logout()
 
     if (!response.ok) {
       authMessage.value = 'Could not sign out.'
