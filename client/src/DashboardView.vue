@@ -2,9 +2,9 @@
 import StatCard from './components/StatCard.vue';
 import TopLanguages from './components/TopLanguages.vue';
 import MonthlyCommits from './components/MonthlyCommits.vue';
-import DashboardSidebar from './components/DashboardSidebar.vue'
 import { ref } from 'vue'; //create a value vue can track
 import InternshipMatches from './components/InternshipMatches.vue'
+
 
 const githubUsername = ref('')
 const profileLogin = ref('')
@@ -80,8 +80,6 @@ async function saveRecap() {
 </script>
 
 <template>
-  <div class="dashboard-layout">
-    <DashboardSidebar />
     <main id="overview">
       <header class="recap-header">
         <p>WRAPPED 2026</p>
@@ -116,7 +114,6 @@ async function saveRecap() {
       </div>
       <InternshipMatches v-if="profileLogin" :key="profileLogin" :username="profileLogin" />
     </main>
-  </div>
 </template>
 
 <style scoped>
@@ -130,14 +127,7 @@ async function saveRecap() {
   gap: 16px;
 }
 
-.dashboard-layout {
-  display: grid;
-  gap: 24px;
-}
 @media (min-width: 1024px) {
-  .dashboard-layout {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
   .recap-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
