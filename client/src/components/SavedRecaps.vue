@@ -33,6 +33,45 @@ async function loadRecaps() {
     message.value = 'Could not reach the server.'
   }
 }
+
+async function renameRecap(recap: SavedRecap) {
+  const title = window.prompt('New title', recap.title || recap.githubUsername)?.trim()
+  if (!title) return
+
+  try {
+    const response = await fetch(`/api/recaps/${recap._id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    })
+
+    if (!response.ok) {
+      message.value = 'Could not rename the recap.'
+      return
+    }
+    await loadRecaps()
+  } catch {
+    message.value = 'Could not reach the server.'
+  }
+}
+
+async function deleteRecap(recap: SavedRecap) {
+  if (!window.confirm(`Delete "${recap.title || recap.githubUsername}"?`)) return
+
+  try {
+    const response = await fetch(`/api/recaps/${recap._id}`, {
+      method: 'DELETE',
+    })
+
+    if (!response.ok) {
+      message.value = 'Could not delete the recap.'
+      return
+    }
+    await loadRecaps()
+  } catch {
+    message.value = 'Could not reach the server.'
+  }
+}
 </script>
 
 <template>
@@ -44,6 +83,8 @@ async function loadRecaps() {
     <ul v-if="recaps.length">
       <li v-for="recap in recaps" :key="recap._id">
         {{ recap.title || recap.githubUsername }}
+        <button type="button" @click="renameRecap(recap)">Rename</button>
+        <button type="button" @click="deleteRecap(recap)">Delete</button>
       </li>
     </ul>
   </section>
