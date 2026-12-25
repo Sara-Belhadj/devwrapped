@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 type SavedRecap = {
   _id: string
@@ -72,20 +72,64 @@ async function deleteRecap(recap: SavedRecap) {
     message.value = 'Could not reach the server.'
   }
 }
+
+const bookmarks = ref<{ _id: string; title: string }[]>([])
+const bookmarkMessage = ref('Loading internships…')
+
+async function loadBookmarks() {
+  try {
+    const response = await fetch('/api/internship-bookmarks')
+    if (!response.ok) throw new Error('Request failed.')
+
+    bookmarks.value = await response.json()
+    bookmarkMessage.value = bookmarks.value.length
+      ? ''
+      : 'No bookmarks yet. Save offers from the Internships page.'
+  } catch {
+    bookmarkMessage.value = 'Could not load internship bookmarks.'
+  }
+}
+
+onMounted(() => {
+  void loadRecaps()
+  void loadBookmarks()
+})
 </script>
 
 <template>
-  <section>
-    <h2>Saved Recaps</h2>
-    <button type="button" @click="loadRecaps">Load saved recaps</button>
-    <p v-if="message" role="status">{{ message }}</p>
+  <main class="dw-page">
+    <header>
+      <p class="dw-eyebrow">My saves</p>
+      <h1>Only you can see these</h1>
+      <p class="dw-muted">Saves belong to your DevWrapped account.</p>
+    </header>
 
-    <ul v-if="recaps.length">
-      <li v-for="recap in recaps" :key="recap._id">
-        {{ recap.title || recap.githubUsername }}
-        <button type="button" @click="renameRecap(recap)">Rename</button>
-        <button type="button" @click="deleteRecap(recap)">Delete</button>
-      </li>
-    </ul>
-  </section>
+    <section class="dw-panel">
+      <h2>Saved wrappeds</h2>
+      <p v-if="message" class="dw-muted" role="status">{{ message }}</p>
+
+      <ul v-if="recaps.length" class="dw-list">
+        <li v-for="recap in recaps" :key="recap._id" class="dw-offer">
+          <RouterLink :to="{ path: '/', query: { user: recap.githubUsername } }">
+            {{ recap.title || recap.githubUsername }}
+          </RouterLink>
+          <div class="dw-row">
+            <button class="dw-button" type="button" @click="renameRecap(recap)">Rename</button>
+            <button class="dw-button" type="button" @click="deleteRecap(recap)">Delete</button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="dw-panel">
+      <h2>Internship bookmarks</h2>
+      <p v-if="bookmarkMessage" class="dw-muted" role="status">{{ bookmarkMessage }}</p>
+
+      <ul v-if="bookmarks.length" class="dw-list">
+        <li v-for="offer in bookmarks" :key="offer._id" class="dw-offer">
+          {{ offer.title }}
+        </li>
+      </ul>
+    </section>
+  </main>
 </template>

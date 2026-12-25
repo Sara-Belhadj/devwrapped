@@ -1,0 +1,216 @@
+.app-shell {
+  font: 14px/1.5 'Space Grotesk', system-ui, sans-serif;
+}
+
+aside.app-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100vh;
+}
+
+.dw-account,
+.dw-panel {
+  padding: 20px;
+  border: 1px solid #26262b;
+  border-radius: 16px;
+  background: #131316;
+}
+
+.dw-account {
+  margin-top: auto;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.dw-account button {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.dw-page {
+  display: grid;
+  gap: 18px;
+}
+
+.dw-page h1 {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.dw-page h2,
+.dw-page h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dw-eyebrow,
+.dw-score strong {
+  color: #c4b5fd;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.dw-eyebrow {
+  margin-bottom: 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.dw-muted,
+.dw-score span,
+.dw-page label {
+  color: #9a9aa8;
+}
+
+.dw-page a {
+  color: #c4b5fd;
+}
+
+.dw-button,
+.dw-page a.dw-button {
+  padding: 9px 18px;
+  border: 1px solid #2e2e36;
+  border-radius: 999px;
+  background: #1b1b20;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dw-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.dw-primary {
+  background: #8b5cf6;
+  color: #0a0a0c;
+}
+
+.dw-start {
+  justify-self: start;
+}
+
+.dw-button:focus-visible,
+.dw-page input:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+.dw-row,
+.dw-header,
+.dw-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dw-header,
+.dw-offer {
+  justify-content: space-between;
+}
+
+.dw-search {
+  margin: 8px 0 12px;
+}
+
+.dw-input {
+  display: flex;
+  flex: 1 1 15rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0 14px;
+  border: 1px solid #26262b;
+  border-radius: 12px;
+  color: #9a9aa8;
+}
+
+.dw-page input {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #26262b;
+  border-radius: 12px;
+  background: #131316;
+  color: #fff;
+  font: inherit;
+}
+
+.dw-input input {
+  flex: 1;
+  padding-left: 0;
+  border: 0;
+}
+
+.dw-list,
+.dw-tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dw-panel > h2 {
+  margin-bottom: 14px;
+}
+
+.dw-list {
+  display: grid;
+  gap: 10px;
+}
+
+.dw-offer {
+  padding: 14px;
+  border-radius: 12px;
+  background: #1b1b20;
+}
+
+.dw-tags {
+  margin-top: 8px;
+}
+
+.dw-tags li {
+  padding: 2px 10px;
+  border: 1px dashed #41414b;
+  border-radius: 999px;
+  color: #9a9aa8;
+}
+
+.dw-tags .dw-matched {
+  border: 1px solid #7862ae;
+  color: #c4b5fd;
+}
+
+.dw-score {
+  display: grid;
+  text-align: right;
+}
+
+.dw-score strong {
+  font-size: 22px;
+}
+
+.dw-stats,
+.dw-charts {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .dw-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dw-charts {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  aside.app-sidebar {
+    position: static;
+    height: auto;
+  }
+}

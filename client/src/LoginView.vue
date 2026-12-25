@@ -1,52 +1,66 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-const loginEmail = ref('')
-const loginPassword = ref('')
-const loginMessage = ref('')
+const router = useRouter()
+const email = ref('')
+const password = ref('')
+const message = ref('')
 
 async function signIn() {
-  loginMessage.value = ''
+  message.value = ''
 
   try {
     const response = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: loginEmail.value.trim(),
-        password: loginPassword.value,
-      }),
+      body: JSON.stringify({ email: email.value.trim(), password: password.value }),
     })
 
     if (!response.ok) {
-      loginMessage.value = response.status === 401
+      message.value = response.status === 401
         ? 'Invalid email or password.'
         : 'Could not sign in.'
       return
     }
 
-    loginMessage.value = 'Signed in.'
-    loginPassword.value = ''
+    password.value = ''
+    await router.replace('/')
   } catch {
-    loginMessage.value = 'Could not reach the server.'
+    message.value = 'Could not reach the server.'
   }
 }
 </script>
 
 <template>
   <main>
-    <h1>Sign in</h1>
+    <p class="auth-eyebrow">Welcome back</p>
+    <h1>Log in to your account</h1>
+    <p class="auth-intro">See your wrapped and the internships your projects match.</p>
 
     <form @submit.prevent="signIn">
-      <label for="login-email">Email</label>
-      <input id="login-email" v-model="loginEmail" type="email" autocomplete="email" required />
+      <div class="auth-field">
+        <label for="login-email">Email</label>
+        <div class="auth-input">
+          <input id="login-email" v-model="email" type="email"
+            autocomplete="email" placeholder="you@example.com" required />
+        </div>
+      </div>
 
-      <label for="login-password">Password</label>
-      <input id="login-password" v-model="loginPassword" type="password"
-        autocomplete="current-password" required />
+      <div class="auth-field">
+        <label for="login-password">Password</label>
+        <div class="auth-input">
+          <input id="login-password" v-model="password" type="password"
+            autocomplete="current-password" placeholder="Your password" required />
+        </div>
+      </div>
 
-      <button type="submit">Sign in</button>
-      <p role="status">{{ loginMessage }}</p>
+      <button type="submit">Log in</button>
+      <p v-if="message" role="status">{{ message }}</p>
     </form>
+
+    <p class="auth-switch">
+      New here? <RouterLink to="/signup">Create an account</RouterLink>
+    </p>
   </main>
 </template>

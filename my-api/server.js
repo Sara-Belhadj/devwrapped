@@ -76,11 +76,71 @@ app.get('/api/recaps', async (req, res) => {
     }
 });
 
-app.get('/api/auth/me', (req, res) => {
-    if (!req.session.userId) {
-        return res.status(401).json({ error: 'Sign in first.' });
+app.get('/api/auth/me', async (req, res, next) => {
+    const userId = req.session.userId;
+    if (!userId) return res.status(401).json({ error: 'Sign in first.' });
+
+    try {
+        const user = await app.locals.db.collection('users').findOne(
+            { _id: new ObjectId(userId) },
+            { projection: { username: 1, email: 1, githubUsername: 1 } },
+        );
+
+        if (!user) return res.status(401).json({ error: 'Sign in first.' });
+
+        res.set('Cache-Control', 'no-store');
+        return res.json({
+            id: userId,
+            username: user.username,
+            email: user.email,
+            githubUsername: user.githubUsername,
+        });
+    } catch (error) {
+        return next(error);
     }
-    return res.json({ id: req.session.userId });
+});
+
+app.get('/api/internship-bookmarks', async (req, res, next) => {
+    const userId = req.session.userId;
+    if (!userId) return res.status(401).json({ error: 'Sign in first.' });
+
+    try {
+        const user = await app.locals.db.collection('users').findOne(
+            { _id: new ObjectId(userId) },
+            { projection: { internshipBookmarks: 1 } },
+        );
+        if (!user) return res.status(401).json({ error: 'Sign in first.' });
+
+        const offers = await app.locals.db.collection('internships')
+            .find({ _id: { $in: user.internshipBookmarks ?? [] } })
+            .toArray();
+
+        res.set('Cache-Control', 'no-store');
+        return res.json(offers);
+    } catch (error) {
+        return next(error);
+    }
+});
+
+app.put('/api/internship-bookmarks/:id', async (req, res, next) => {
+    const userId = req.session.userId;
+    if (!userId) return res.status(401).json({ error: 'Sign in first.' });
+
+    try {
+        const { id } = req.params;
+        const offer = await app.locals.db.collection('internships').findOne({ _id: id });
+        if (!offer) return res.status(404).json({ error: 'Offer not found.' });
+
+        const result = await app.locals.db.collection('users').updateOne(
+            { _id: new ObjectId(userId) },
+            { $addToSet: { internshipBookmarks: id } },
+        );
+        if (!result.matchedCount) return res.status(401).json({ error: 'Sign in first.' });
+
+        return res.sendStatus(204);
+    } catch (error) {
+        return next(error);
+    }
 });
 
 app.post('/api/auth/logout', (req, res, next) => {
@@ -148,8 +208,10 @@ app.get('/api/github/users/:username', async (req, res) => {
 });
 
 app.post('/api/auth/register', async (req, res) => {
-    const { email, password } = req.body ?? {};
+    const { email, password, username, githubUsername } = req.body ?? {};
     const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const displayName = typeof username === 'string' ? username.trim() : '';
+    const githubLogin = typeof githubUsername === 'string' ? githubUsername.trim() : '';
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
         typeof password !== 'string' || password.length < 15 || password.length > 128) {
@@ -157,12 +219,22 @@ app.post('/api/auth/register', async (req, res) => {
             error: 'Enter a valid email and a password with 15 to 128 characters.',
         });
     }
+
+    if (username !== undefined && (!displayName || displayName.length > 40)) {
+        return res.status(400).json({ error: 'Enter a username of 1 to 40 characters.' });
+    }
+    if (githubUsername !== undefined && !/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(githubLogin)) {
+        return res.status(400).json({ error: 'Enter a valid GitHub username.' });
+    }
     try {
         const passwordHash = await argon2.hash(password);
         const result = await app.locals.db.collection('users').insertOne({
             email: normalizedEmail,
             passwordHash,
+            ...(displayName && { username: displayName }),
+            ...(githubLogin && { githubUsername: githubLogin }),
         });
+
         return res.status(201).json({ id: result.insertedId, email: normalizedEmail });
     } catch (error) {
         if (error.code === 11000) {
