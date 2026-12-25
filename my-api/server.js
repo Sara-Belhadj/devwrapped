@@ -329,6 +329,12 @@ app.get('/api/github/users/:username/contributions', async (req, res) => {
                 contributionsCollection(from: $from, to: $to) {
                     contributionCalendar {
                         totalContributions
+                        weeks {
+                            contributionDays {
+                                date
+                                contributionCount
+                            }
+                        }
                     }
                 }
             }
@@ -357,7 +363,22 @@ app.get('/api/github/users/:username/contributions', async (req, res) => {
             return res.status(502).json({ error: 'GitHub did not return a contribution total.' });
         }
 
-        return res.json({ username, year, totalContributions: total });
+        const calendar = result.data.user.contributionsCollection.contributionCalendar;
+        const monthlyContributions = Array.from({ length: 12 }, (_, index) => ({
+            month: index + 1,
+            count: 0,
+        }));
+
+        for (const week of calendar.weeks) {
+            for (const day of week.contributionDays) {
+                if (day.date.slice(0, 4) !== String(year)) continue;
+
+                const monthIndex = Number(day.date.slice(5, 7)) - 1;
+                monthlyContributions[monthIndex].count += day.contributionCount;
+            }
+        }
+
+        return res.json({ username, year, totalContributions: total, monthlyContributions, });
     } catch {
         return res.status(502).json({ error: 'Could not reach the GitHub API.' });
     }
