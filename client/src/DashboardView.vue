@@ -87,7 +87,7 @@ async function saveRecap() {
       </header>
 
 
-      <form @submit.prevent="lookupProfile">
+      <form class="recap-search" @submit.prevent="lookupProfile">
         <label for="github-username">GitHub username</label>
         <input type="text" id="github-username" v-model="githubUsername" />
         <button type="submit">Look up profile</button>
@@ -136,5 +136,50 @@ async function saveRecap() {
 .recap-stats {
   display: grid;
   gap: 16px;
+}
+
+.recap-header > p {
+  color: #a78bfa;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+}
+
+.recap-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.recap-search label {
+  flex-basis: 100%;
+}
+
+.recap-search input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid #393540;
+  border-radius: 12px;
+  background: #131316;
+  color: #f5f3ff;
+  font: inherit;
+}
+
+.recap-search button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #a78bfa;
+  color: #131316;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recap-search :focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
 }
 </style>
