@@ -100,9 +100,14 @@ Les cartes marquées **Sample data** affichent des valeurs de démonstration.
 
 ## État de la livraison
 
-La page **Internships** affiche **Coming soon**. Le jumelage avec de vraies
-offres, les bilans publics partageables et la sélection de projets vedettes
-sont prévus pour une version ultérieure.
+La page **Internships** compare les langages des dépôts publics d’un profil
+GitHub avec les technologies demandées dans des offres de stage d’exemple.
+Un utilisateur connecté peut ajouter une offre à ses favoris, la retrouver
+dans **My saves** et la retirer. Les offres d’exemple ne sont pas des annonces
+réelles.
+
+Le jumelage avec de vraies offres, les bilans publics partageables et la
+sélection de projets vedettes sont prévus pour une version ultérieure.
 
 ## Déclaration d’utilisation de l’IA
 
