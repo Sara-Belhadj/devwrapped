@@ -1,39 +1,65 @@
 const { Router } = require('express');
 const { apiError, invalidFields } = require('../validation');
+
 const router = Router();
+const githubUsernamePattern = /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i;
 
 router.get('/github/users/:username', async (req, res) => {
-    const username = req.params.username;
-    const githubUrl = `https://api.github.com/users/${username}`;
-    const response = await fetch(githubUrl);
+    const { username } = req.params;
 
-    if (response.status === 404) {
-        return res.status(404).json({ error: 'GitHub user not found' });
-    }
-    if (!response.ok) {
-        return res.status(502).json({ error: 'GitHub could not return the profile' });
+    if (!githubUsernamePattern.test(username)) {
+        return invalidFields(res, { username: 'Enter a valid GitHub username.' });
     }
 
-    const profile = await response.json();
+    try {
+        const user = encodeURIComponent(username);
+        const response = await fetch(`https://api.github.com/users/${user}`, {
+            signal: AbortSignal.timeout(12000),
+        });
 
-    res.json({
-        login: profile.login,
-        avatar_url: profile.avatar_url,
-        html_url: profile.html_url,
-    });
+        if (response.status === 404) {
+            return apiError(res, 404, 'GitHub user not found.');
+        }
+
+        if (!response.ok) {
+            return apiError(res, 502, 'GitHub could not return the profile.');
+        }
+
+        const profile = await response.json();
+
+        return res.json({
+            login: profile.login,
+            avatar_url: profile.avatar_url,
+            html_url: profile.html_url,
+        });
+    } catch {
+        return apiError(res, 502, 'Could not load the GitHub profile.');
+    }
 });
 
 router.get('/github/users/:username/contributions', async (req, res) => {
     const { username } = req.params;
-    const year = Number(req.query.year);
+    const yearText = req.query.year;
+    const year = typeof yearText === 'string' && /^\d{4}$/.test(yearText)
+        ? Number(yearText)
+        : NaN;
     const now = new Date();
+    const fields = {};
+
+    if (!githubUsernamePattern.test(username)) {
+        fields.username = 'Enter a valid GitHub username.';
+    }
 
     if (!Number.isInteger(year) || year < 2008 || year > now.getUTCFullYear()) {
-        return res.status(400).json({ error: 'Enter a valid year.' });
+        fields.year = 'Enter a valid year.';
+    }
+
+    if (Object.keys(fields).length > 0) {
+        return invalidFields(res, fields);
     }
 
     if (!process.env.GITHUB_TOKEN) {
-        return res.status(503).json({ error: 'GitHub token is not configured.' });
+        return apiError(res, 503, 'GitHub token is not configured.');
     }
 
     const from = new Date(Date.UTC(year, 0, 1)).toISOString();
@@ -66,28 +92,18 @@ router.get('/github/users/:username/contributions', async (req, res) => {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({ query, variables: { username, from, to } }),
+            signal: AbortSignal.timeout(12000),
         });
 
         if (!response.ok) {
-            return res.status(502).json({ error: 'GitHub could not return contributions.' });
+            return apiError(res, 502, 'GitHub could not return contributions.');
         }
-
         const result = await response.json();
-        console.log('GitHub contributions:', {
-            username,
-            from,
-            to,
-            total: result.data?.user?.contributionsCollection?.contributionCalendar?.totalContributions,
-            errors: result.errors?.map((error) => error.message),
-        });
-        const total = result.data?.user?.contributionsCollection
-            ?.contributionCalendar?.totalContributions;
+        const calendar = result.data?.user?.contributionsCollection?.contributionCalendar;
 
-        if (typeof total !== 'number') {
-            return res.status(502).json({ error: 'GitHub did not return a contribution total.' });
+        if (typeof calendar?.totalContributions !== 'number') {
+            return apiError(res, 502, 'GitHub did not return a contribution total.');
         }
-
-        const calendar = result.data.user.contributionsCollection.contributionCalendar;
         const monthlyContributions = Array.from({ length: 12 }, (_, index) => ({
             month: index + 1,
             count: 0,
@@ -102,21 +118,26 @@ router.get('/github/users/:username/contributions', async (req, res) => {
             }
         }
 
-        return res.json({ username, year, totalContributions: total, monthlyContributions, });
+        return res.json({
+            username,
+            year,
+            totalContributions: calendar.totalContributions,
+            monthlyContributions,
+        });
     } catch {
-        return res.status(502).json({ error: 'Could not reach the GitHub API.' });
+        return apiError(res, 502, 'Could not load GitHub contributions.');
     }
 });
 
 router.get('/github/users/:username/languages', async (req, res) => {
     const { username } = req.params;
 
-    if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
-        return res.status(400).json({ error: 'Enter a valid GitHub username.' });
+    if (!githubUsernamePattern.test(username)) {
+        return invalidFields(res, { username: 'Enter a valid GitHub username.' });
     }
-
     const user = encodeURIComponent(username);
     const headers = { Accept: 'application/vnd.github+json' };
+
     if (process.env.GITHUB_TOKEN) {
         headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
     }
@@ -128,20 +149,18 @@ router.get('/github/users/:username/languages', async (req, res) => {
             `https://api.github.com/users/${user}/repos?type=owner&sort=pushed&direction=desc&per_page=30`,
             { headers, signal },
         );
-
         if (repoResponse.status === 404) {
-            return res.status(404).json({ error: 'GitHub user not found.' });
+            return apiError(res, 404, 'GitHub user not found.');
         }
-        if (!repoResponse.ok) throw new Error('Repository lookup failed.');
-
-        const repos = (await repoResponse.json())
-            .filter((repo) => !repo.fork && !repo.private)
-            .slice(0, 12);
+        if (!repoResponse.ok) {
+            return apiError(res, 502, 'Could not load GitHub repositories.');
+        }
+        const repositories = await repoResponse.json();
+        const repos = repositories.filter((repo) => !repo.fork && !repo.private).slice(0, 12);
 
         const totals = new Map();
         let totalBytes = 0;
 
-        // Fetch in small batches so a profile lookup doesn't send a burst of requests.
         for (let index = 0; index < repos.length; index += 4) {
             const batch = repos.slice(index, index + 4);
             const languageMaps = await Promise.all(batch.map(async (repo) => {
@@ -150,12 +169,14 @@ router.get('/github/users/:username/languages', async (req, res) => {
                     `https://api.github.com/repos/${user}/${name}/languages`,
                     { headers, signal },
                 );
+
                 if (!response.ok) throw new Error('Language lookup failed.');
                 return response.json();
             }));
             for (const languages of languageMaps) {
                 for (const [name, bytes] of Object.entries(languages)) {
                     if (typeof bytes !== 'number' || bytes <= 0) continue;
+
                     totals.set(name, (totals.get(name) ?? 0) + bytes);
                     totalBytes += bytes;
                 }
@@ -168,10 +189,9 @@ router.get('/github/users/:username/languages', async (req, res) => {
                 name,
                 percentage: (bytes / totalBytes) * 100,
             }));
-
         return res.json({ languages, repositoryCount: repos.length });
     } catch {
-        return res.status(502).json({ error: 'Could not load GitHub language data.' });
+        return apiError(res, 502, 'Could not load GitHub language data.');
     }
 });
 
