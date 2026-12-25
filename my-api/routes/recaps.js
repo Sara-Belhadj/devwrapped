@@ -1,12 +1,13 @@
 const { Router } = require('express');
 const { ObjectId } = require('mongodb');
+const { apiError, invalidFields } = require('../validation');
 
 const router = Router();
 
 router.get('/recaps', async (req, res) => {
     const ownerId = req.session.userId;
     if (!ownerId) {
-        return res.status(401).json({ error: 'Sign in first.' });
+        return apiError(res, 401, 'Sign in first.');
     }
     try {
         const recaps = await req.app.locals.db.collection('recaps')
@@ -16,22 +17,22 @@ router.get('/recaps', async (req, res) => {
 
         return res.json(recaps);
     } catch {
-        return res.status(500).json({ error: 'Could not load saved recaps.' });
+        return apiError(res, 500, 'Could not load saved recaps.');
     }
 });
 
 router.post('/recaps', async (req, res) => {
     const ownerId = req.session.userId;
     if (!ownerId) {
-        return res.status(401).json({ error: 'Sign in first.' });
+        return apiError(res, 401, 'Sign in first.');
     }
 
     const { githubUsername } = req.body ?? {};
     const username = typeof githubUsername === 'string' ? githubUsername.trim() : '';
 
     if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
-        return res.status(400).json({
-            errors: { githubUsername: 'Enter a valid GitHub username.' },
+        return invalidFields(res, {
+            githubUsername: 'Enter a valid GitHub username.',
         });
     }
     try {
@@ -39,20 +40,29 @@ router.post('/recaps', async (req, res) => {
         const result = await req.app.locals.db.collection('recaps').insertOne(recap);
         return res.status(201).json({ id: result.insertedId, githubUsername: username });
     } catch {
-        return res.status(500).json({ error: 'Could not save the recap.' });
+        return apiError(res, 500, 'Could not save the recap.');
     }
 });
 
 router.put('/recaps/:id', async (req, res) => {
     const ownerId = req.session.userId;
     if (!ownerId) {
-        return res.status(401).json({ error: 'Sign in first.' });
+        return apiError(res, 401, 'Sign in first.');
     }
     const { id } = req.params;
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const fields = {};
 
-    if (!/^[a-f\d]{24}$/i.test(id) || !title || title.length > 80) {
-        return res.status(400).json({ error: 'Provide a valid recap ID and a title of 1 to 80 characters.' });
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+        fields.id = 'Provide a valid recap ID.';
+    }
+
+    if (!title || title.length > 80) {
+        fields.title = 'Enter a title of 1 to 80 characters.';
+    }
+
+    if (Object.keys(fields).length > 0) {
+        return invalidFields(res, fields);
     }
     try {
         const _id = new ObjectId(id);
@@ -62,25 +72,27 @@ router.put('/recaps/:id', async (req, res) => {
         if (result.matchedCount === 0) {
             const recap = await recaps.findOne({ _id });
             return recap
-                ? res.status(403).json({ error: 'You can only rename your own recaps.' })
-                : res.status(404).json({ error: 'Recap not found.' });
+                ? apiError(res, 403, 'You can only rename your own recaps.')
+                : apiError(res, 404, 'Recap not found.');
         }
         return res.json({ id, title });
     } catch (error) {
         console.error('Rename recap failed:', error);
-        return res.status(500).json({ error: 'Could not rename the recap.' });
+        return apiError(res, 500, 'Could not rename the recap.');
     }
 });
 
 router.delete('/recaps/:id', async (req, res) => {
     const ownerId = req.session.userId;
     if (!ownerId) {
-        return res.status(401).json({ error: 'Sign in first.' });
+        return apiError(res, 401, 'Sign in first.');
     }
 
     const { id } = req.params;
     if (!/^[a-f\d]{24}$/i.test(id)) {
-        return res.status(400).json({ error: 'Provide a valid recap ID.' });
+        return invalidFields(res, {
+            id: 'Provide a valid recap ID.',
+        });
     }
 
     try {
@@ -91,14 +103,14 @@ router.delete('/recaps/:id', async (req, res) => {
         if (result.deletedCount === 0) {
             const recap = await recaps.findOne({ _id });
             return recap
-                ? res.status(403).json({ error: 'You can only delete your own recaps.' })
-                : res.status(404).json({ error: 'Recap not found.' });
+                ? apiError(res, 403, 'You can only delete your own recaps.')
+                : apiError(res, 404, 'Recap not found.');
         }
 
         return res.json({ id, deleted: true });
     } catch (error) {
         console.error('Delete recap failed:', error);
-        return res.status(500).json({ error: 'Could not delete the recap.' });
+        return apiError(res, 500, 'Could not delete the recap.');
     }
 });
 
