@@ -33,7 +33,7 @@ router.post('/recaps', async (req, res) => {
     if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
         return invalidFields(res, {
             githubUsername: 'Enter a valid GitHub username.',
-        });
+        }); 
     }
     try {
         const recap = { ownerId, githubUsername: username, createdAt: new Date() };
