@@ -6,6 +6,7 @@ import DashboardView from './DashboardView.vue'
 import SavedRecaps from './components/SavedRecaps.vue'
 import LoginView from './LoginView.vue'
 import SignupView from './SignupView.vue'
+import NotFoundView from './NotFoundView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -13,6 +14,7 @@ const router = createRouter({
     { path: '/', component: DashboardView },
     { path: '/recaps', component: SavedRecaps },
     { path: '/login', component: LoginView },
+    { path: '/:pathMatch(.*)*', component: NotFoundView },
   ],
 })
 
