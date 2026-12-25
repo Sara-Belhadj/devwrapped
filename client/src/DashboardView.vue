@@ -114,7 +114,7 @@ async function saveRecap() {
       <div class="dw-charts">
         <section class="dw-panel"><MonthlyCommits :months="months" /></section>
         <section class="dw-panel">
-          <TopLanguages />
+          <TopLanguages :username="profileLogin" />
           <p class="dw-muted">Sample data</p>
         </section>
       </div>

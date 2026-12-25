@@ -463,6 +463,72 @@ app.get('/api/github/users/:username/contributions', async (req, res) => {
     }
 });
 
+app.get('/api/github/users/:username/languages', async (req, res) => {
+    const { username } = req.params;
+
+    if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
+        return res.status(400).json({ error: 'Enter a valid GitHub username.' });
+    }
+
+    const user = encodeURIComponent(username);
+    const headers = { Accept: 'application/vnd.github+json' };
+    if (process.env.GITHUB_TOKEN) {
+        headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    }
+
+    const signal = AbortSignal.timeout(12000);
+
+    try {
+        const repoResponse = await fetch(
+            `https://api.github.com/users/${user}/repos?type=owner&sort=pushed&direction=desc&per_page=30`,
+            { headers, signal },
+        );
+
+        if (repoResponse.status === 404) {
+            return res.status(404).json({ error: 'GitHub user not found.' });
+        }
+        if (!repoResponse.ok) throw new Error('Repository lookup failed.');
+
+        const repos = (await repoResponse.json())
+            .filter((repo) => !repo.fork && !repo.private)
+            .slice(0, 12);
+
+        const totals = new Map();
+        let totalBytes = 0;
+
+        // Fetch in small batches so a profile lookup doesn't send a burst of requests.
+        for (let index = 0; index < repos.length; index += 4) {
+            const batch = repos.slice(index, index + 4);
+            const languageMaps = await Promise.all(batch.map(async (repo) => {
+                const name = encodeURIComponent(repo.name);
+                const response = await fetch(
+                    `https://api.github.com/repos/${user}/${name}/languages`,
+                    { headers, signal },
+                );
+                if (!response.ok) throw new Error('Language lookup failed.');
+                return response.json();
+            }));
+            for (const languages of languageMaps) {
+                for (const [name, bytes] of Object.entries(languages)) {
+                    if (typeof bytes !== 'number' || bytes <= 0) continue;
+                    totals.set(name, (totals.get(name) ?? 0) + bytes);
+                    totalBytes += bytes;
+                }
+            }
+        }
+        const languages = [...totals.entries()]
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .slice(0, 5)
+            .map(([name, bytes]) => ({
+                name,
+                percentage: (bytes / totalBytes) * 100,
+            }));
+
+        return res.json({ languages, repositoryCount: repos.length });
+    } catch {
+        return res.status(502).json({ error: 'Could not load GitHub language data.' });
+    }
+});
 
 startServer().catch((error) => {
     console.error('Could not start the server:', error.message);
