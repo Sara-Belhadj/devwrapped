@@ -4,6 +4,7 @@ import TopLanguages from './components/TopLanguages.vue';
 import MonthlyCommits from './components/MonthlyCommits.vue';
 import DashboardSidebar from './components/DashboardSidebar.vue';
 import { ref } from 'vue'; //create a value Vue can track
+import SavedRecaps from './components/SavedRecaps.vue'
 
 const githubUsername = ref('')
 const profileLogin = ref('')
@@ -177,6 +178,7 @@ async function saveRecap() {
         <MonthlyCommits />
         <TopLanguages />
       </div>
+      <SavedRecaps />
     </main>
   </div>
 </template>
