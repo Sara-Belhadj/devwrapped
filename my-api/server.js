@@ -164,6 +164,7 @@ async function startServer() {
     { _id: 'web-intern', title: 'Web Developer Intern', technologies: ['JavaScript', 'Vue', 'HTML'] },
     { _id: 'backend-intern', title: 'Back-End Developer Intern', technologies: ['JavaScript', 'Node.js', 'MongoDB'] },
     { _id: 'mobile-intern', title: 'iOS Developer Intern', technologies: ['Swift', 'SwiftUI'] },
+    { _id: 'nom-entreprise-stage-01', title: 'Titre exact du stage', company: 'Nom de l’entreprise', location: 'Ville ou télétravail', technologies: ['JavaScript', 'Vue'], url: 'https://lien-original-de-lannonce',},
 ];
 
 await app.locals.db.collection('internships').bulkWrite(

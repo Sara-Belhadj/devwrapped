@@ -2,6 +2,8 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import logo from './assets/images/devwrapped-logo-dark.png'
+import WrappedLoading from './components/WrappedLoading.vue'
+import { navigationLoading, wrappedDataLoading } from './navigationLoading'
 
 const route = useRoute()
 const router = useRouter()
@@ -100,11 +102,13 @@ async function signOut() {
       <p v-if="authMessage" role="status">{{ authMessage }}</p>
     </aside>
 
-    <div class="app-content">
+    <div class="app-content" :aria-busy="navigationLoading || wrappedDataLoading">
       <RouterView />
+      <WrappedLoading :visible="navigationLoading || wrappedDataLoading" />
     </div>
   </div>
 </template>
+
 
 <style>
 body {
@@ -369,5 +373,11 @@ body {
   .app-content {
     padding: 20px 16px;
   }
+}
+
+.app-content {
+  position: relative;
+  min-width: 0;
+  padding: 24px 32px;
 }
 </style>

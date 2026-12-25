@@ -73,27 +73,7 @@ async function deleteRecap(recap: SavedRecap) {
   }
 }
 
-const bookmarks = ref<{ _id: string; title: string }[]>([])
-const bookmarkMessage = ref('Loading internships…')
-
-async function loadBookmarks() {
-  try {
-    const response = await fetch('/api/internship-bookmarks')
-    if (!response.ok) throw new Error('Request failed.')
-
-    bookmarks.value = await response.json()
-    bookmarkMessage.value = bookmarks.value.length
-      ? ''
-      : 'No bookmarks yet. Save offers from the Internships page.'
-  } catch {
-    bookmarkMessage.value = 'Could not load internship bookmarks.'
-  }
-}
-
-onMounted(() => {
-  void loadRecaps()
-  void loadBookmarks()
-})
+onMounted(loadRecaps)
 </script>
 
 <template>
@@ -110,7 +90,7 @@ onMounted(() => {
 
       <ul v-if="recaps.length" class="dw-list">
         <li v-for="recap in recaps" :key="recap._id" class="dw-offer">
-          <RouterLink :to="{ path: '/', query: { user: recap.githubUsername } }">
+          <RouterLink class="saved-recap-link" :to="{ path: '/', query: { user: recap.githubUsername } }">
             {{ recap.title || recap.githubUsername }}
           </RouterLink>
           <div class="dw-row">
@@ -120,16 +100,27 @@ onMounted(() => {
         </li>
       </ul>
     </section>
-
-    <section class="dw-panel">
-      <h2>Internship bookmarks</h2>
-      <p v-if="bookmarkMessage" class="dw-muted" role="status">{{ bookmarkMessage }}</p>
-
-      <ul v-if="bookmarks.length" class="dw-list">
-        <li v-for="offer in bookmarks" :key="offer._id" class="dw-offer">
-          {{ offer.title }}
-        </li>
-      </ul>
-    </section>
   </main>
 </template>
+
+<style scoped>
+.saved-recap-link {
+  padding: 0;
+  color: #c4b5fd;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.saved-recap-link:hover,
+.saved-recap-link:focus-visible {
+  background-color: transparent;
+  color: #ede9fe;
+  text-decoration: underline;
+}
+
+.saved-recap-link:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+</style>

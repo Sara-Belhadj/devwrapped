@@ -10,6 +10,7 @@ import NotFoundView from './NotFoundView.vue'
 import './assets/workspace.css'
 import ExploreView from './ExploreView.vue'
 import InternshipsView from './InternshipsView.vue'
+import { startNavigationLoading, finishNavigationLoading } from './navigationLoading'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -24,24 +25,37 @@ const router = createRouter({
   ],
 })
 
-
 router.beforeEach(async (to) => {
+  startNavigationLoading()
+
   if (to.path === '/login' || to.path === '/signup') {
     return true
   }
 
   try {
-    const response = await fetch('/api/auth/me', { cache: 'no-store' })
+    const response = await fetch('/api/auth/me', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    })
+
     if (response.ok) {
       const session = await response.json()
       if (session?.id) return true
     }
   } catch {
-    // A session that cannot be verified must sign in again
+    // Rediriger vers la connexion si la session ne peut pas être vérifiée.
   }
+
   return { path: '/login', replace: true }
 })
 
-createApp(App).use(router).mount('#app')
+router.afterEach(() => {
+  finishNavigationLoading()
+})
 
+router.onError(() => {
+  finishNavigationLoading()
+})
+
+createApp(App).use(router).mount('#app')
 

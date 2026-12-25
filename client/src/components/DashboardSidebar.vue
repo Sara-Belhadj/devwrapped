@@ -1,5 +1,5 @@
 <script setup>
-import devwrappedDarkLogo from '../assets/images/devwrapped-logo-dark.png'
+import { wrappedDataLoading } from './navigationLoading'
 </script>
 
 <template>

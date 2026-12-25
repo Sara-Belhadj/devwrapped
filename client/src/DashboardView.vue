@@ -4,10 +4,12 @@ import { useRoute } from 'vue-router'
 import StatCard from './components/StatCard.vue'
 import TopLanguages from './components/TopLanguages.vue'
 import MonthlyCommits from './components/MonthlyCommits.vue'
-import InternshipMatches from './components/InternshipMatches.vue'
+import SuggestedRoles from './components/SuggestedRoles.vue'
+import { wrappedDataLoading } from './navigationLoading'
 
 const route = useRoute()
 const profileLogin = ref('')
+const profileAvatarUrl = ref('')
 const total = ref<number | null>(null)
 const months = ref<{ month: number; count: number }[]>([])
 const message = ref('')
@@ -15,10 +17,16 @@ const saveMessage = ref('')
 
 watch(() => route.query.user, async (user, _, onCleanup) => {
   const request = new AbortController()
-  onCleanup(() => request.abort())
+  wrappedDataLoading.value = true
+
+  onCleanup(() => {
+    request.abort()
+    wrappedDataLoading.value = false
+  })
   const options = { signal: request.signal }
 
   profileLogin.value = ''
+  profileAvatarUrl.value = ''
   total.value = null
   months.value = []
   message.value = ''
@@ -49,6 +57,7 @@ watch(() => route.query.user, async (user, _, onCleanup) => {
     const profile = await profileResponse.json()
     if (request.signal.aborted) return
     profileLogin.value = profile.login
+    profileAvatarUrl.value = profile.avatar_url ?? ''
 
     const response = await fetch(
       '/api/github/users/' + encodeURIComponent(profile.login) + '/contributions?year=2026',
@@ -63,6 +72,8 @@ watch(() => route.query.user, async (user, _, onCleanup) => {
     message.value = total.value === 0 ? 'No contributions returned for 2026.' : ''
   } catch {
     if (!request.signal.aborted) message.value = 'Could not load the GitHub recap.'
+  } finally {
+    if (!request.signal.aborted) wrappedDataLoading.value = false
   }
 }, { immediate: true })
 
@@ -89,41 +100,67 @@ async function saveRecap() {
 <template>
   <main class="dw-page">
     <header class="dw-header">
-      <div>
-        <p class="dw-eyebrow">Wrapped 2026</p>
-        <h1>{{ profileLogin ? `${profileLogin}’s year in code` : 'Your GitHub recap' }}</h1>
+      <div class="dw-row">
+        <img v-if="profileAvatarUrl && !wrappedDataLoading" class="profile-avatar" :src="profileAvatarUrl" alt="" width="56" height="56"/>
+
+        <div>
+          <p class="dw-eyebrow">Wrapped 2026</p>
+          <h1>{{ profileLogin ? `${profileLogin}’s year in code` : 'Your GitHub recap' }}</h1>
+        </div>
       </div>
-      <button v-if="profileLogin" class="dw-button dw-primary"
-        type="button" @click="saveRecap">
+
+      <button
+        v-if="profileLogin && !wrappedDataLoading"
+        class="dw-button dw-primary"
+        type="button"
+        @click="saveRecap"
+      >
         Save this wrapped
       </button>
     </header>
 
-    <p v-if="message" class="dw-muted" role="status">{{ message }}</p>
+    <p v-if="message && !wrappedDataLoading" class="dw-muted" role="status">
+      {{ message }}
+    </p>
     <p v-if="saveMessage" role="status">{{ saveMessage }}</p>
 
-    <template v-if="profileLogin">
+    <template v-if="profileLogin && !wrappedDataLoading">
       <section class="dw-stats" aria-label="GitHub statistics">
-        <StatCard label="Total contributions" :value="total?.toLocaleString() ?? '—'"
-          detail="GitHub activity in 2026" highlighted />
+        <StatCard
+          label="Total contributions"
+          :value="total?.toLocaleString() ?? '—'"
+          detail="GitHub activity in 2026"
+          highlighted
+        />
         <StatCard label="Pull requests merged" value="214" detail="Sample data" />
         <StatCard label="Longest streak" value="63 days" detail="Sample data" />
         <StatCard label="Code reviews" value="389" detail="Sample data" />
       </section>
 
       <div class="dw-charts">
-        <section class="dw-panel"><MonthlyCommits :months="months" /></section>
+        <section class="dw-panel">
+          <MonthlyCommits :months="months" />
+        </section>
+
         <section class="dw-panel">
           <TopLanguages :username="profileLogin" />
-          <p class="dw-muted">Sample data</p>
         </section>
       </div>
 
-      <InternshipMatches :username="profileLogin" :limit="3" />
+      <SuggestedRoles :username="profileLogin" />
     </template>
 
-    <RouterLink v-else class="dw-button dw-start" to="/explore">
+    <RouterLink v-else-if="!wrappedDataLoading" class="dw-button dw-start" to="/explore">
       Explore a GitHub profile
     </RouterLink>
   </main>
 </template>
+
+<style scoped>
+.profile-avatar {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 6px;
+}
+</style>
