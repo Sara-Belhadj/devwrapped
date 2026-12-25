@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { api } from './api'
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import logo from './assets/images/devwrapped-logo-dark.png'
@@ -379,5 +380,13 @@ body {
   position: relative;
   min-width: 0;
   padding: 24px 32px;
+}
+
+.auth-form :deep(input:-webkit-autofill),
+.auth-form :deep(input:-webkit-autofill:hover),
+.auth-form :deep(input:-webkit-autofill:focus) {
+  -webkit-box-shadow: 0 0 0 1000px #131316 inset;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
 }
 </style>

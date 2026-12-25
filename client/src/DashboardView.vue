@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { api } from './api'
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import StatCard from './components/StatCard.vue'

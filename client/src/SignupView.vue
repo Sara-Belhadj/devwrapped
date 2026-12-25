@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { api } from './api'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
