@@ -2,8 +2,8 @@
 import StatCard from './components/StatCard.vue';
 import TopLanguages from './components/TopLanguages.vue';
 import MonthlyCommits from './components/MonthlyCommits.vue';
-import App from './App.vue'
-import { ref } from 'vue'; //create a value Vue can track
+import DashboardSidebar from './components/DashboardSidebar.vue'
+import { ref } from 'vue'; //create a value vue can track
 
 const githubUsername = ref('')
 const profileLogin = ref('')
@@ -32,36 +32,6 @@ async function lookupProfile() {
   }
 }
 
-const loginEmail = ref('')
-const loginPassword = ref('')
-const loginMessage = ref('')
-
-  async function signIn() {
-    loginMessage.value = ''
-
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: loginEmail.value.trim(),
-          password: loginPassword.value,
-        }),
-      })
-
-      if (!response.ok) {
-        loginMessage.value = response.status === 401
-          ? 'Invalid email or password.'
-          : 'Could not sign in.'
-        return
-      }
-      loginMessage.value = 'Signed in.'
-      loginPassword.value = ''
-    } catch {
-      loginMessage.value = 'Could not reach the server.'
-    }
-  }
-
 const signupEmail = ref('')
 const signupPassword = ref('')
 const signupMessage = ref('')
@@ -85,7 +55,6 @@ async function signUp() {
       return
     }
 
-    loginEmail.value = data.email
     signupEmail.value = ''
     signupPassword.value = ''
     signupMessage.value = 'Account created. You can now sign in.'
@@ -131,17 +100,6 @@ async function saveRecap() {
         <h1>octocat’s year in code</h1>
       </header>
 
-      <form @submit.prevent="signIn">
-        <label for="login-email">Email</label>
-        <input id="login-email" v-model="loginEmail" type="email" autocomplete="email" required />
-
-        <label for="login-password">Password</label>
-        <input id="login-password" v-model="loginPassword" type="password"
-          autocomplete="current-password" required />
-
-        <button type="submit">Sign in</button>
-        <p role="status">{{ loginMessage }}</p>
-      </form>
 
       <form @submit.prevent="signUp">
         <label for="signup-email">Email</label>

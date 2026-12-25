@@ -4,12 +4,14 @@ import App from './App.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import DashboardView from './DashboardView.vue'
 import SavedRecaps from './components/SavedRecaps.vue'
+import LoginView from './LoginView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: DashboardView },
     { path: '/recaps', component: SavedRecaps },
+    { path: '/login', component: LoginView },
   ],
 })
 
