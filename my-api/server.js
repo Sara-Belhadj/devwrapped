@@ -356,6 +356,13 @@ app.get('/api/github/users/:username/contributions', async (req, res) => {
         }
 
         const result = await response.json();
+        console.log('GitHub contributions:', {
+            username,
+            from,
+            to,
+            total: result.data?.user?.contributionsCollection?.contributionCalendar?.totalContributions,
+            errors: result.errors?.map((error) => error.message),
+        });
         const total = result.data?.user?.contributionsCollection
             ?.contributionCalendar?.totalContributions;
 
