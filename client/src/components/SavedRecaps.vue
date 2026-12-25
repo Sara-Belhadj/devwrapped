@@ -69,6 +69,32 @@ async function deleteRecap(recap: SavedRecap) {
 }
 
 onMounted(loadRecaps)
+const offers = ref<{ _id: string; title: string }[]>([])
+const offerMessage = ref('')
+
+async function loadOffers() {
+  offerMessage.value = ''
+  try {
+    const response = await api.bookmarks()
+    if (!response.ok) throw new Error('Request failed.')
+    offers.value = await response.json()
+  } catch {
+    offerMessage.value = 'Could not load your saved offers.'
+  }
+}
+
+async function removeOffer(id: string) {
+  try {
+    const response = await api.removeInternship(id)
+    if (!response.ok) throw new Error('Request failed.')
+    await loadOffers()
+  } catch {
+    offerMessage.value = 'Could not remove the offer.'
+  }
+}
+
+onMounted(loadOffers)
+
 </script>
 
 <template>
@@ -92,6 +118,18 @@ onMounted(loadRecaps)
             <button class="dw-button" type="button" @click="renameRecap(recap)">Rename</button>
             <button class="dw-button" type="button" @click="deleteRecap(recap)">Delete</button>
           </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="dw-panel">
+      <h2>Saved offers</h2>
+      <p v-if="offerMessage" role="status">{{ offerMessage }}</p>
+      <p v-else-if="!offers.length" class="dw-muted">You have no saved offers yet.</p>
+      <ul v-if="offers.length" class="dw-list">
+        <li v-for="offer in offers" :key="offer._id" class="dw-offer">
+          <h3>{{ offer.title }}</h3>
+          <button class="dw-button" type="button" @click="removeOffer(offer._id)">Remove</button>
         </li>
       </ul>
     </section>

@@ -60,24 +60,6 @@ onMounted(async () => {
 
     <p v-if="message" role="status">{{ message }}</p>
 
-    <InternshipMatches
-      v-if="username"
-      :username="username"
-      :saved="bookmarks.map((offer) => offer._id)"
-      @save="change(api.saveInternship, $event)"
-    />
-
-    <section class="dw-panel">
-      <h2>Saved offers</h2>
-      <p v-if="!bookmarks.length" class="dw-muted">Save an offer to find it here.</p>
-      <ul v-else class="dw-list">
-        <li v-for="offer in bookmarks" :key="offer._id" class="dw-offer">
-          <h3>{{ offer.title }}</h3>
-          <button class="dw-button" type="button" @click="change(api.removeInternship, offer._id)">
-            Remove
-          </button>
-        </li>
-      </ul>
-    </section>
+    <InternshipMatches v-if="username" :username="username" :saved="bookmarks.map((offer) => offer._id)" @save="change(api.saveInternship, $event)"/>
   </main>
 </template>
