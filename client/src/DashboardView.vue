@@ -10,8 +10,12 @@ const githubUsername = ref('')
 const profileLogin = ref('')
 const profileAvatarUrl = ref('')
 const profileError = ref('')
+const totalContributions = ref<number | null>(null)
+const monthlyContributions = ref<{ month: number; count: number }[]>([])
 
 async function lookupProfile() {
+  totalContributions.value = null
+  monthlyContributions.value = []
   profileLogin.value = ''
   profileAvatarUrl.value = ''
   profileError.value = ''
@@ -22,6 +26,19 @@ async function lookupProfile() {
     const data = await response.json()
     profileLogin.value = data.login
     profileAvatarUrl.value = data.avatar_url
+
+    try {
+      const url = `/api/github/users/${encodeURIComponent(data.login)}/contributions?year=2026`
+      const contributionsResponse = await fetch(url)
+
+      if (contributionsResponse.ok) {
+        const contributions = await contributionsResponse.json()
+        totalContributions.value = contributions.totalContributions
+        monthlyContributions.value = contributions.monthlyContributions
+      }
+    } catch {
+      totalContributions.value = null
+    }
     return
   }
   if (response.status === 404) {
@@ -68,7 +85,7 @@ async function saveRecap() {
     <main id="overview">
       <header class="recap-header">
         <p>WRAPPED 2026</p>
-        <h1>octocat’s year in code</h1>
+        <h1>{{ profileLogin ? `${profileLogin}’s year in code` : 'Your GitHub recap' }}</h1>
       </header>
 
 
@@ -82,7 +99,7 @@ async function saveRecap() {
       <img v-if="profileAvatarUrl" :src="profileAvatarUrl" alt="" width="48" height="48" />
   
       <section class="recap-stats" aria-label="GitHub statistics">
-        <StatCard label="Total contributions" value="4,126" detail="Busiest month: October" highlighted />
+        <StatCard label="Total contributions" :value="totalContributions?.toLocaleString() ?? '—'" detail="GitHub activity in 2026" highlighted />
         <StatCard label="Pull requests merged" value="214" detail="+18% vs 2025" />
         <StatCard label="Longest streak" value="63 days" detail="Mar 4 to May 5" />
         <StatCard label="Code reviews" value="389" detail="Top 3% reviewer" />
@@ -94,7 +111,7 @@ async function saveRecap() {
       <p v-if="saveMessage" role="status">{{ saveMessage }}</p>
 
       <div class="recap-charts">
-        <MonthlyCommits />
+        <MonthlyCommits :months="monthlyContributions" />
         <TopLanguages />
       </div>
       <InternshipMatches v-if="profileLogin" :key="profileLogin" :username="profileLogin" />
