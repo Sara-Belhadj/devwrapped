@@ -7,6 +7,18 @@ const input = ref('')
 const username = ref('')
 const bookmarks = ref<{ _id: string; title: string }[]>([])
 const message = ref('')
+const searchKey = ref('')
+
+function findMatches() {
+  const search = input.value.trim()
+  if (!search) return
+
+  username.value = search
+
+  if (searchKey.value) {
+    sessionStorage.setItem(searchKey.value, search)
+  }
+}
 
 async function loadBookmarks() {
   const response = await api.bookmarks()
@@ -27,12 +39,28 @@ async function change(action: (id: string) => Promise<Response>, id: string) {
 
 onMounted(async () => {
   try {
-    await loadBookmarks()
     const response = await api.session()
     const account = response.ok ? await response.json() : null
-    if (!username.value && account?.githubUsername) {
-      input.value = username.value = account.githubUsername
+
+    if (account?.id) {
+      searchKey.value = `devwrapped:internship-search:${account.id}`
     }
+
+    if (!input.value && !username.value) {
+      const previousSearch = searchKey.value
+        ? sessionStorage.getItem(searchKey.value)
+        : null
+
+      input.value = username.value = previousSearch || account?.githubUsername || ''
+    } else if (searchKey.value && username.value) {
+      sessionStorage.setItem(searchKey.value, username.value)
+    }
+  } catch {
+    // La recherche manuelle reste disponible si le profil ne se charge pas.
+  }
+
+  try {
+    await loadBookmarks()
   } catch {
     message.value = 'Could not load your saved offers.'
   }
@@ -47,7 +75,7 @@ onMounted(async () => {
       <p class="dw-muted">These are sample offers, not real job postings.</p>
     </header>
 
-    <form class="dw-panel" @submit.prevent="username = input.trim()">
+    <form class="dw-panel" @submit.prevent="findMatches">
       <label for="match-user">GitHub username</label>
       <div class="dw-row dw-search">
         <div class="dw-input">
