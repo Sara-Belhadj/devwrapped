@@ -306,6 +306,63 @@ app.get('/api/internships/matches/:username', async (req, res) => {
 });
 
 
+app.get('/api/github/users/:username/contributions', async (req, res) => {
+    const { username } = req.params;
+    const year = Number(req.query.year);
+    const now = new Date();
+
+    if (!Number.isInteger(year) || year < 2008 || year > now.getUTCFullYear()) {
+        return res.status(400).json({ error: 'Enter a valid year.' });
+    }
+
+    if (!process.env.GITHUB_TOKEN) {
+        return res.status(503).json({ error: 'GitHub token is not configured.' });
+    }
+
+    const from = new Date(Date.UTC(year, 0, 1)).toISOString();
+    const endOfYear = Date.UTC(year + 1, 0, 1) - 1;
+    const to = new Date(Math.min(endOfYear, now.getTime())).toISOString();
+
+    const query = `
+        query ($username: String!, $from: DateTime!, $to: DateTime!) {
+            user(login: $username) {
+                contributionsCollection(from: $from, to: $to) {
+                    contributionCalendar {
+                        totalContributions
+                    }
+                }
+            }
+        }
+    `;
+
+    try {
+        const response = await fetch('https://api.github.com/graphql', {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ query, variables: { username, from, to } }),
+        });
+
+        if (!response.ok) {
+            return res.status(502).json({ error: 'GitHub could not return contributions.' });
+        }
+
+        const result = await response.json();
+        const total = result.data?.user?.contributionsCollection
+            ?.contributionCalendar?.totalContributions;
+
+        if (typeof total !== 'number') {
+            return res.status(502).json({ error: 'GitHub did not return a contribution total.' });
+        }
+
+        return res.json({ username, year, totalContributions: total });
+    } catch {
+        return res.status(502).json({ error: 'Could not reach the GitHub API.' });
+    }
+});
+
 
 startServer().catch((error) => {
     console.error('Could not start the server:', error.message);
