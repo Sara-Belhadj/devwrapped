@@ -5,6 +5,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import DashboardView from './DashboardView.vue'
 import SavedRecaps from './components/SavedRecaps.vue'
 import LoginView from './LoginView.vue'
+import SignupView from './SignupView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
