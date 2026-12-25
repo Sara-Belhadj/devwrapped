@@ -38,6 +38,8 @@ export const api = {
     '/internships/matches/' + encodeURIComponent(username),
     options,
   ),
+  bookmarks: () => request('/internship-bookmarks'),
+  removeInternship: (id) => send('/internship-bookmarks/' + encodeURIComponent(id), 'DELETE'),
   saveInternship: (id) => send(
     '/internship-bookmarks/' + encodeURIComponent(id),
     'PUT',

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { api } from '../api'
 import { computed, ref, watch } from 'vue'
 
-const props = defineProps<{ username: string; limit?: number }>()
+const props = defineProps<{ username: string; saved: string[] }>()
+const emit = defineEmits<{ save: [id: string] }>()
 
 type Offer = {
   _id: string
@@ -13,10 +15,8 @@ type Offer = {
 }
 
 const offers = ref<Offer[]>([])
-const bookmarked = ref<string[]>([])
 const message = ref('')
-const saveMessage = ref('')
-const visibleOffers = computed(() => offers.value.slice(0, props.limit ?? offers.value.length))
+const visibleOffers = computed(() => offers.value)
 
 function score(offer: Offer) {
   return offer.technologies.length
@@ -32,9 +32,7 @@ watch(() => props.username, async (username, _, onCleanup) => {
   message.value = 'Loading matches…'
 
   try {
-    const response = await fetch('/api/internships/matches/' + encodeURIComponent(username), {
-      signal: request.signal,
-    })
+    const response = await api.matches(username, { signal: request.signal })
     if (!response.ok) throw new Error('Request failed.')
 
     const matches: Offer[] = await response.json()
@@ -45,28 +43,12 @@ watch(() => props.username, async (username, _, onCleanup) => {
     if (!request.signal.aborted) message.value = 'Could not load internship matches.'
   }
 }, { immediate: true })
-
-async function saveOffer(id: string) {
-  saveMessage.value = ''
-
-  try {
-    const response = await fetch('/api/internship-bookmarks/' + encodeURIComponent(id), {
-      method: 'PUT',
-    })
-    if (!response.ok) throw new Error('Save failed.')
-    if (!bookmarked.value.includes(id)) bookmarked.value.push(id)
-    saveMessage.value = 'Internship saved.'
-  } catch {
-    saveMessage.value = 'Could not save the internship.'
-  }
-}
 </script>
 
 <template>
   <section class="dw-panel">
-    <h2 v-if="limit">Best sample internship matches for {{ username }}</h2>
+    <h2>Sample offers matched to {{ username }}</h2>
     <p v-if="message" class="dw-muted" role="status">{{ message }}</p>
-    <p v-if="saveMessage" role="status">{{ saveMessage }}</p>
 
     <ul v-if="visibleOffers.length" class="dw-list">
       <li v-for="offer in visibleOffers" :key="offer._id" class="dw-offer">
@@ -89,9 +71,9 @@ async function saveOffer(id: string) {
             <strong>{{ score(offer) }}%</strong>
             <span>match</span>
           </div>
-          <button class="dw-button" type="button" :disabled="bookmarked.includes(offer._id)"
-            @click="saveOffer(offer._id)">
-            {{ bookmarked.includes(offer._id) ? 'Saved' : 'Save' }}
+          <button class="dw-button" type="button" :disabled="saved.includes(offer._id)"
+            @click="emit('save', offer._id)">
+            {{ saved.includes(offer._id) ? 'Saved' : 'Save' }}
           </button>
         </div>
       </li>

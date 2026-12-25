@@ -14,6 +14,9 @@ router.get('/github/users/:username', async (req, res) => {
     try {
         const user = encodeURIComponent(username);
         const response = await fetch(`https://api.github.com/users/${user}`, {
+            headers: process.env.GITHUB_TOKEN
+                ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+                : {},
             signal: AbortSignal.timeout(12000),
         });
 
@@ -70,6 +73,8 @@ router.get('/github/users/:username/contributions', async (req, res) => {
         query ($username: String!, $from: DateTime!, $to: DateTime!) {
             user(login: $username) {
                 contributionsCollection(from: $from, to: $to) {
+                    totalPullRequestContributions
+                    totalPullRequestReviewContributions
                     contributionCalendar {
                         totalContributions
                         weeks {
@@ -118,7 +123,19 @@ router.get('/github/users/:username/contributions', async (req, res) => {
             }
         }
 
+        let streak = 0;
+        let longestStreak = 0;
+        for (const day of calendar.weeks.flatMap((week) => week.contributionDays)) {
+            if (day.date.slice(0, 4) !== String(year)) continue;
+            streak = day.contributionCount > 0 ? streak + 1 : 0;
+            longestStreak = Math.max(longestStreak, streak);
+        }
+        const collection = result.data.user.contributionsCollection;
+
         return res.json({
+            pullRequests: collection.totalPullRequestContributions,
+            reviews: collection.totalPullRequestReviewContributions,
+            longestStreak,
             username,
             year,
             totalContributions: calendar.totalContributions,

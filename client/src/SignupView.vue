@@ -9,9 +9,11 @@ const email = ref('')
 const githubUsername = ref('')
 const password = ref('')
 const message = ref('')
+const errors = ref<Record<string, string>>({})
 
 async function signUp() {
   message.value = ''
+  errors.value = {}
 
   try {
     const response = await api.signup({
@@ -23,6 +25,7 @@ async function signUp() {
 
     if (!response.ok) {
       const data = await response.json().catch(() => null)
+      errors.value = data?.errors ?? {}
       message.value = data?.error ?? 'Could not create the account.'
       return
     }
@@ -48,6 +51,7 @@ async function signUp() {
           <input id="signup-username" v-model="username" type="text"
             autocomplete="username" placeholder="octocat" maxlength="40" required />
         </div>
+        <p v-if="errors.username" class="auth-hint" role="alert">{{ errors.username }}</p>
       </div>
 
       <div class="auth-field">
@@ -56,6 +60,7 @@ async function signUp() {
           <input id="signup-email" v-model="email" type="email"
             autocomplete="email" placeholder="you@example.com" required />
         </div>
+        <p v-if="errors.email" class="auth-hint" role="alert">{{ errors.email }}</p>
       </div>
 
       <div class="auth-field">
@@ -66,6 +71,7 @@ async function signUp() {
             placeholder="octocat" maxlength="39" autocapitalize="none"
             spellcheck="false" aria-describedby="signup-github-hint" required />
         </div>
+        <p v-if="errors.githubUsername" class="auth-hint" role="alert">{{ errors.githubUsername }}</p>
         <p id="signup-github-hint" class="auth-hint">Your public GitHub profile.</p>
       </div>
 
@@ -76,6 +82,7 @@ async function signUp() {
             autocomplete="new-password" placeholder="At least 15 characters"
             minlength="15" maxlength="128" required />
         </div>
+        <p v-if="errors.password" class="auth-hint" role="alert">{{ errors.password }}</p>
       </div>
 
       <button type="submit">Create account</button>

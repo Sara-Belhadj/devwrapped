@@ -14,6 +14,7 @@ const profileAvatarUrl = ref('')
 const total = ref<number | null>(null)
 const months = ref<{ month: number; count: number }[]>([])
 const message = ref('')
+const stats = ref({ pullRequests: 0, longestStreak: 0, reviews: 0 })
 const saveMessage = ref('')
 
 watch(() => route.query.user, async (user, _, onCleanup) => {
@@ -66,6 +67,7 @@ watch(() => route.query.user, async (user, _, onCleanup) => {
     if (request.signal.aborted) return
     total.value = recap.totalContributions
     months.value = recap.monthlyContributions
+    stats.value = recap
     message.value = total.value === 0 ? 'No contributions returned for 2026.' : ''
   } catch {
     if (!request.signal.aborted) message.value = 'Could not load the GitHub recap.'
@@ -125,9 +127,9 @@ async function saveRecap() {
           detail="GitHub activity in 2026"
           highlighted
         />
-        <StatCard label="Pull requests merged" value="214" detail="Sample data" />
-        <StatCard label="Longest streak" value="63 days" detail="Sample data" />
-        <StatCard label="Code reviews" value="389" detail="Sample data" />
+        <StatCard label="Pull requests opened" :value="stats.pullRequests" detail="In 2026" />
+        <StatCard label="Longest streak" :value="`${stats.longestStreak} days`" detail="In 2026" />
+        <StatCard label="Code reviews" :value="stats.reviews" detail="In 2026" />
       </section>
 
       <div class="dw-charts">

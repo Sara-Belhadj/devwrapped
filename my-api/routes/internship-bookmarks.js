@@ -54,4 +54,21 @@ router.put('/internship-bookmarks/:id', async (req, res, next) => {
     }
 });
 
+router.delete('/internship-bookmarks/:id', async (req, res, next) => {
+    const userId = req.session.userId;
+    if (!userId) return apiError(res, 401, 'Sign in first.');
+
+    try {
+        const result = await req.app.locals.db.collection('users').updateOne(
+            { _id: new ObjectId(userId) },
+            { $pull: { internshipBookmarks: req.params.id } },
+        );
+        if (!result.matchedCount) return apiError(res, 401, 'Sign in first.');
+
+        return res.sendStatus(204);
+    } catch (error) {
+        return next(error);
+    }
+});
+
 module.exports = router;

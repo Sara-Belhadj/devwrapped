@@ -27,7 +27,12 @@ router.get('/internships/matches/:username', async (req, res) => {
 
     try {
         const url = `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100`;
-        const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+        const response = await fetch(url, {
+            headers: process.env.GITHUB_TOKEN
+                ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+                : {},
+            signal: AbortSignal.timeout(12000),
+        });
 
         if (response.status === 404) {
             return apiError(res, 404, 'GitHub user not found.');
