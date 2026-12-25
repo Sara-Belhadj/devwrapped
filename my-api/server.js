@@ -80,8 +80,16 @@ app.get('/api/auth/me', (req, res) => {
     if (!req.session.userId) {
         return res.status(401).json({ error: 'Sign in first.' });
     }
-
     return res.json({ id: req.session.userId });
+});
+
+app.post('/api/auth/logout', (req, res, next) => {
+    req.session.destroy((error) => {
+        if (error) return next(error);
+
+        res.clearCookie('connect.sid', { path: '/' });
+        return res.sendStatus(204);
+    });
 });
 
 async function startServer() {
